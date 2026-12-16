@@ -34,6 +34,7 @@ Or copy the skill folders by hand:
 | Codex | `~/.agents/skills/` |
 | ZCode | `~/.agents/skills/` or `~/.zcode/skills/` |
 | Claude Code | `~/.claude/skills/` |
+| Antigravity | `~/.gemini/config/skills/` |
 
 The Chinese versions live in [skills-zh](../skills-zh/README.md). The installer never touches a same-named skill it did not install, and uninstall only removes its own.
 

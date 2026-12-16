@@ -3,7 +3,7 @@
 
 用法：
   python -I scripts/install.py status
-  python -I scripts/install.py install --target codex          # codex / zcode / claude / auto
+  python -I scripts/install.py install --target codex          # codex / zcode / claude / antigravity / auto
   python -I scripts/install.py install --path 某个目录/AGENTS.md
   python -I scripts/install.py install --target codex --lang en --with-delegation
   python -I scripts/install.py skills --target codex [--lang en]   # 把 skills/ 装进 skills 目录
@@ -49,11 +49,13 @@ TARGETS = {
     "codex": ("~/.codex/AGENTS.md", "Codex"),
     "zcode": ("~/.zcode/AGENTS.md", "ZCode"),
     "claude": ("~/.claude/CLAUDE.md", "Claude Code"),
+    "antigravity": ("~/.gemini/GEMINI.md", "Antigravity / Gemini CLI"),
 }
 SKILL_DIRS = {
     "codex": "~/.agents/skills",
     "zcode": "~/.agents/skills",
     "claude": "~/.claude/skills",
+    "antigravity": "~/.gemini/config/skills",
 }
 BLOCK_RE = re.compile(re.escape(START) + r".*?" + re.escape(END) + r"(?:\r?\n)?", re.S)
 VERSION_RE = re.compile(r"(?:管家协议|Butler Protocol) (v[\w.\-]+)")
@@ -193,7 +195,7 @@ def skills_root(args: argparse.Namespace) -> Path:
         return Path(args.skills_dir).expanduser()
     if args.target in SKILL_DIRS:
         return Path(SKILL_DIRS[args.target]).expanduser()
-    sys.exit("--target 需要是 codex / zcode / claude，或者用 --skills-dir 指定 skills 目录。")
+    sys.exit("--target 需要是 codex / zcode / claude / antigravity，或者用 --skills-dir 指定 skills 目录。")
 
 
 def target_paths(args: argparse.Namespace) -> list[tuple[Path, str]]:

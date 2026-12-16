@@ -26,6 +26,7 @@
 | Codex | `~/.agents/skills/` |
 | ZCode | `~/.agents/skills/` 或 `~/.zcode/skills/` |
 | Claude Code | `~/.claude/skills/` |
+| Antigravity | `~/.gemini/config/skills/` |
 
 安装脚本不会碰同名的别的 skill，卸载时也只卸自己装的那些。
 

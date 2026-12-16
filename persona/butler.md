@@ -21,6 +21,7 @@ python -I scripts/install.py install --target codex    # codex / zcode / claude
 | Codex | `~/.codex/AGENTS.md` 最前面。桌面端 Settings → Personalization 里写的也是这个文件 |
 | Claude Code | `~/.claude/CLAUDE.md` |
 | ZCode | `~/.zcode/AGENTS.md` |
+| Antigravity、Gemini CLI | `~/.gemini/GEMINI.md` |
 | ChatGPT 普通聊天 | Settings → Personalization → Custom Instructions，放[精简版](butler-short.md) |
 
 ## 协议正文

@@ -18,6 +18,7 @@ Or paste the protocol below into whatever your agent reads:
 | Codex | Top of `~/.codex/AGENTS.md`. The desktop app writes to the same file from Settings → Personalization |
 | Claude Code | `~/.claude/CLAUDE.md` |
 | ZCode | `~/.zcode/AGENTS.md` |
+| Antigravity, Gemini CLI | `~/.gemini/GEMINI.md` |
 | ChatGPT chat | Settings → Personalization → Custom Instructions, using the [short version](butler-short.en.md) |
 
 Add the delegation module if it can dispatch cheap models.
