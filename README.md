@@ -3,11 +3,38 @@
 # Taming Agents · 调教 agent 的实战手册
 
 [![Check](https://github.com/xiaoyuyu6420/taming-agents/actions/workflows/check.yml/badge.svg)](https://github.com/xiaoyuyu6420/taming-agents/actions/workflows/check.yml)
-[English](README.en.md) · [速查表](cheatsheet.md) · [交流群](#交流群) · [参与贡献](CONTRIBUTING.md)
+[![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
+![skills](https://img.shields.io/badge/skills-6-2dd4bf)
+![plugins](https://img.shields.io/badge/plugins-Claude%20Code%20%7C%20Codex%20%7C%20ZCode-f5a524)
+![lang](https://img.shields.io/badge/lang-%E4%B8%AD%20%2F%20EN-8b5cf6)
 
 > 便宜模型能把活干到 80 分。这本手册研究剩下那 15 分：怎么让强模型只花小钱把结果推到 95，以及人怎么在这个过程中一起变强。
 
-**每个手法都来自真实项目，带前后对比。没有证据的经验不收。**
+**不是又一份提示词合集。** 每个手法来自真实项目、带前后对比；每个主张标明出处和它的局限；每条安装路径都实际验过；每次提交都有机器把关。
+
+[English](README.en.md) · [速查表](cheatsheet.md) · [交流群](#交流群) · [参与贡献](CONTRIBUTING.md)
+
+## 你会拿到什么
+
+| 你会拿到 | 它是什么 |
+|---|---|
+| [管家协议](persona/butler.md) | 一份三十来行、工具无关的人格，任何读 `AGENTS.md` 或系统提示词的 agent 都能用 |
+| [六个 skill](skills-zh/README.md) | 问诊、找轮子、任务书、验收、汇报、换思路，中英各一份 |
+| [七篇打法](playbook/README.md) | 每篇一个主张，带证据和边界。从“强弱是角色，不是型号”到“平台比提示词可靠” |
+| [案例](cases/README.md) 与 [日志](journal/README.md) | 真实项目里的前后对比，和我的学习记录 |
+
+## 为什么可以信
+
+- **三条装法都验过。** ZCode 和 Codex 在本机实际装上了；Claude Code 通过了官方的 `plugin validate --strict`；`npx skills add` 认出了全部六个 skill。
+- **主张都有出处。** 一手来源有 [OpenAI 的 GPT-6 指南](https://openai.com/index/practical-guide-building-gpt-6)、[GPT-6.3 Astra 发布说明](https://openai.com/index/introducing-gpt-6-3-astra)、[Codex 子代理文档](https://developers.openai.com/codex/subagents)。研究数字来自 [InfoQ 的报道](https://www.infoq.com/articles/when-spec-driven-development-pays-off)，连同它自己承认的局限（小样本）一起引用。
+- **机器把关。** 每次提交，CI 跑 [check.py](scripts/check.py) 和 [selftest_install.py](scripts/selftest_install.py)：front-matter 能被标准 YAML 读、内部链接都能打开、`/butler` 命令和人格一字不差、五份插件清单版本一致、密钥扫描、卸载能逐字节还原。
+- **不信就自己验。** 克隆下来三条命令，三十秒：
+
+```bash
+python -I scripts/check.py
+python -I scripts/selftest_install.py
+npx skills add xiaoyuyu6420/taming-agents --list
+```
 
 ## 怎么装
 
@@ -20,7 +47,7 @@
 | ZCode | 插件市场 → 添加 → 填 `xiaoyuyu6420/taming-agents` → 安装 |
 | 任何支持 Agent Skills 的 agent | `npx skills add xiaoyuyu6420/taming-agents` |
 
-装好后输入 `/butler-zh`，当前会话就按管家协议做事。三条路都验证过：ZCode 和 Codex 在本机实际装上了，Claude Code 通过了官方的 `plugin validate --strict`。
+装好后输入 `/butler-zh`，当前会话就按管家协议做事。
 
 **让人格常驻**，每句话都生效：
 
@@ -63,17 +90,6 @@ AI 把活干得又快又好之后，冒出一个新问题：人从哪里获得�
 1. **强模型只做三件事：出题、判卷、写教材。** 执行交给便宜模型。→ [打法 01](playbook/01-brain-and-hands.md)
 2. **规格是杠杆。** 强模型最值的 token 花在写规格上，规格写得好，便宜模型自己就能多拿一截分数。→ [打法 02](playbook/02-spec-is-leverage.md)
 3. **只规定什么算成，不规定怎么做。** 模型越强，越要留白。你守住结果和红线就够了。→ [打法 03](playbook/03-outcome-over-steps.md)
-
-## 怎么用
-
-| 你想要 | 去哪 |
-|---|---|
-| 一页看完全部要点 | [速查表](cheatsheet.md) |
-| 直接抄一份人格 | [管家协议](persona/butler.md)，工具无关，任何读 `AGENTS.md` 或系统提示词的 agent 都能用。英文版：[The Butler Protocol](persona/butler.en.md) |
-| 装上就能用的技能 | [skills/](skills-zh/README.md)：问诊、找轮子、任务书、验收、汇报、换思路，中英各一份 |
-| 弄懂背后的打法 | [playbook/](playbook/README.md)：每篇一个主张，带证据和边界 |
-| 看真实案例 | [cases/](cases/README.md)：背景、调教前、调教动作、调教后、学到什么 |
-| 看我怎么学 | [journal/](journal/README.md)：成长记录 |
 
 ## 案例长什么样
 
