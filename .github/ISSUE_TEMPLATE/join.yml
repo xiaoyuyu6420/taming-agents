@@ -1,0 +1,22 @@
+name: 进群
+description: 申请加入交流群。
+title: "[进群] "
+labels: ["进群"]
+body:
+  - type: textarea
+    id: tuning
+    attributes:
+      label: 你在调什么 agent
+      description: 一句话就行。
+    validations:
+      required: true
+  - type: input
+    id: tools
+    attributes:
+      label: 常用工具和模型
+      placeholder: 比如 Claude Code，加任意一个强模型
+  - type: textarea
+    id: intro
+    attributes:
+      label: 一句自我介绍
+      description: 你在做什么，希望从群里得到什么。

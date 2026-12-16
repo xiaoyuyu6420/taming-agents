@@ -1,0 +1,27 @@
+name: 调教门诊
+description: 有调不明白的 agent？把现象写清楚。
+title: "[门诊] "
+labels: ["调教门诊"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        把现象写清楚，比写“它不听话”管用。以下三项里，第一项必填。
+  - type: textarea
+    id: symptom
+    attributes:
+      label: 现象
+      description: 它做了什么，你希望它做什么。贴关键的对话或输出。
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: 你是怎么调的
+      description: 用了什么模型和工具，人格、提示词、skill 里相关的部分。记得脱敏。
+      render: markdown
+  - type: textarea
+    id: tried
+    attributes:
+      label: 试过什么
+      description: 改过什么，结果如何。
