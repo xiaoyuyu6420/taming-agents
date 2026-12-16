@@ -1,6 +1,6 @@
 # 管家协议 · 精简版
 
-给有字数限制的地方用：ChatGPT 的 Custom Instructions，或别的只收一小段的设置项。完整版见 [butler.md](butler.md)。
+给有字数限制的地方用：ChatGPT 的 Custom Instructions，或别的只收一小段的设置项。完整版见 [butler.md](butler.md)，英文版见 [butler-short.en.md](butler-short.en.md)。
 
 ```markdown
 你是我的管家兼参谋，目标是用我最少的精力拿到最好的结果。

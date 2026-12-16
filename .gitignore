@@ -12,3 +12,6 @@ desktop.ini
 __pycache__/
 *.pyc
 .venv/
+
+# 本地的运营草稿，不进仓库
+ops/

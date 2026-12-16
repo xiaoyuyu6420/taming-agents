@@ -9,7 +9,8 @@
   3. skills/<name>/SKILL.md 必须有 name 和 description，且 name 与目录名一致
   4. 各目录的 README 索引必须覆盖该目录下的条目
   5. 全仓库 Markdown 的相对链接必须能解析
-  6. 文本文件里没有疑似密钥的字符串
+  6. persona/VERSION 和人格文件的版本列表一致
+  7. 文本文件里没有疑似密钥的字符串
 """
 
 from __future__ import annotations
@@ -120,6 +121,22 @@ def check_secrets(root: Path, errors: list[str]) -> None:
                 errors.append(f"{path}: 疑似密钥，请脱敏：{match.group(0)[:12]}…")
 
 
+def check_persona_version(root: Path, errors: list[str]) -> None:
+    """persona/VERSION 必须和中英文人格文件里版本列表的第一条一致。"""
+    version_file = root / "persona" / "VERSION"
+    if not version_file.exists():
+        return
+    current = read(version_file).strip()
+    for name in ("butler.md", "butler.en.md"):
+        path = root / "persona" / name
+        if not path.exists():
+            continue
+        first = re.search(r"^- (v[\w.\-]+)", read(path), re.M)
+        if not first or first.group(1) != current:
+            found = first.group(1) if first else "没有"
+            errors.append(f"{path}: 版本列表第一条（{found}）和 persona/VERSION（{current}）不一致")
+
+
 def main(argv: list[str]) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -161,6 +178,7 @@ def main(argv: list[str]) -> int:
     check_index(root / "playbook" / "README.md", plays, errors)
 
     links = check_links(root, errors)
+    check_persona_version(root, errors)
     check_secrets(root, errors)
 
     if errors:

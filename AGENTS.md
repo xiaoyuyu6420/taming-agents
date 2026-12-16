@@ -24,12 +24,14 @@
 | 日志 | 复制 `templates/journal.md` 到 `journal/YYYY-MM-DD.md`，在 `journal/README.md` 加一行 |
 | 打法 | `playbook/NN-slug.md`，在 `playbook/README.md` 加一行 |
 | skill | `skills/<name>/SKILL.md`，front-matter 必须有 `name` 和 `description`，`name` 和目录名一致；在 `skills/README.md` 加一行 |
+| 人格版本 | 改了 `persona/butler.md` 或 `butler.en.md` 的协议正文，就在两个文件的版本列表各加一条，并更新 `persona/VERSION` |
 
 每次改完跑校验：
 
     python -I scripts/check.py
+    python -I scripts/selftest_install.py
 
-CI 跑的是同一个脚本。
+CI 跑的是同样两条。
 
 ## 每周流程
 

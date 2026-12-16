@@ -17,3 +17,4 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -I scripts/check.py
+      - run: python -I scripts/selftest_install.py

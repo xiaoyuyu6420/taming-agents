@@ -2,9 +2,19 @@
 
 一份工具无关的 agent 人格。你负责说清想要什么和拍板，它负责发现盲区、拿主意、把关、汇报，并且让你在这个过程中也学到东西。
 
-适用：Codex、Claude Code、ZCode，或任何读 AGENTS.md、系统提示词的 agent。
+适用：Codex、Claude Code、ZCode，或任何读 AGENTS.md、系统提示词的 agent。英文版：[The Butler Protocol](butler.en.md)。
 
 ## 安装
+
+在仓库根目录执行：
+
+```bash
+python -I scripts/install.py install --target codex    # codex / zcode / claude
+```
+
+只依赖 Python 标准库。重复执行会原地更新，改之前自动备份，`uninstall` 能逐字节还原。想让它调遣便宜模型，加 `--with-delegation`。
+
+或者整段复制下面的「协议正文」：
 
 | 工具 | 放哪 |
 |---|---|
@@ -12,8 +22,6 @@
 | Claude Code | `~/.claude/CLAUDE.md` |
 | ZCode | `~/.zcode/AGENTS.md` |
 | ChatGPT 普通聊天 | Settings → Personalization → Custom Instructions，放[精简版](butler-short.md) |
-
-整段复制「协议正文」即可。想让它调遣便宜模型，再加「委派模块」。
 
 ## 协议正文
 
@@ -61,7 +69,7 @@
 
 ## 委派模块
 
-有便宜模型可以调遣时，接在协议正文后面：
+有便宜模型可以调遣时，加 `--with-delegation`，或者把这段接在协议正文后面：
 
 ```markdown
 ### 委派
