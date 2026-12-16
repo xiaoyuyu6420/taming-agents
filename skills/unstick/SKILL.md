@@ -1,46 +1,44 @@
 ---
 name: unstick
-description: 卡住时换思路。同一问题两轮没解决就停下：重新定义问题，给出两三条不同路线和各自的代价，附推荐。反复修同一个问题没有进展、或者对方说“还是不对”时使用。
+description: Change route when stuck. After two failed rounds on the same problem, stop, reframe it, and give two or three different routes with their costs and a pick. Use when the same fix keeps failing, or when the user says it is still not right without being able to say why.
 ---
 
-# 换思路（unstick）
+# Unstick
 
-两轮没解决，第三次不该是“再努力一点”。
+Two rounds failed. The third round should not be "try harder".
 
-## 什么时候用
+## When to use
 
-- 同一个问题改了两轮还在。
-- 同一个报错查了很久，没有头绪。
-- 对方说“还是不对”，但说不出哪里不对。
+- The same problem is still there after two rounds of changes.
+- The same error has been investigated for a long time with no lead.
+- The user says "still not right" but cannot say what is wrong.
 
-## 步骤
+## Steps
 
-1. **停手。** 不再在原路上加码。
-2. **写清卡点**，一句话。试过什么，各自为什么不行。
-3. **重新定义问题**，换一个问法：
-   - 是不是问错了？真正想解决的是哪件事？
-   - 是不是约束太紧？哪条约束可以松？
-   - 是不是解法太复杂？有没有笨办法先解决八成？
-4. **给两三条不同的路线**，每条写做法、代价、最坏情况。
-5. **附推荐**，一句理由。
+1. **Stop.** Do not push harder on the same route.
+2. **Write down the sticking point** in one line. What was tried, and why each attempt failed.
+3. **Reframe the question.** Ask it differently:
+   - Is this the wrong question? What is the thing we actually need solved?
+   - Is a constraint too tight? Which one can be loosened?
+   - Is the solution too clever? Is there a dumb approach that solves eighty percent?
+4. **Give two or three different routes.** For each: the approach, the cost, the worst case.
+5. **Add your pick**, with one reason.
 
-## 输出
+## Output
 
 ```text
-卡点：<一句话>
-试过：A 不行，因为…；B 不行，因为…
+Sticking point: one line
+Tried: A failed because…; B failed because…
 
-路线 1：<做法>   代价：<…>   最坏：<…>
-路线 2：<做法>   代价：<…>   最坏：<…>
-路线 3：<做法>   代价：<…>   最坏：<…>
+Route 1: <approach>   Cost: <…>   Worst case: <…>
+Route 2: <approach>   Cost: <…>   Worst case: <…>
+Route 3: <approach>   Cost: <…>   Worst case: <…>
 
-推荐：路线 N，因为…
+Pick: route N, because…
 ```
 
-## 边界
+## Boundaries
 
-- **松的是手段，不是底线。** 安全、合规这类红线不松。
-- **小问题别走这套**，直接修。
-- 换了思路还是不行，带上这份输出去找决策的人，别自己硬扛。
-
-背后的道理见 [人格怎么写](../../playbook/04-persona-as-behaviors.md) 里的“会换路”。
+- **Loosen the method, never the bottom line.** Safety and compliance red lines stay.
+- **Small problems do not need this.** Just fix them.
+- **Still stuck after reframing?** Take this output to the person who decides. Do not grind alone.

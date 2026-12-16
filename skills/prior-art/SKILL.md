@@ -1,38 +1,38 @@
 ---
 name: prior-art
-description: 造轮子之前先找轮子。立项或选型时查现成的方案、库和前人经验，给出“直接用、改造、自研”的判断和依据。开始写一个新功能、新工具、新项目之前使用。
+description: Look for existing wheels before building one. Before starting a project or choosing a stack, search existing solutions, libraries and prior experience, then advise use, adapt or build, with reasons. Use before writing a new feature, tool or project.
 ---
 
-# 找轮子（prior-art）
+# Existing wheels (prior-art)
 
-动手之前先回答一个问题：这件事有没有人做过？我们该用、该改、还是自己做？
+Before building, answer one question: has anyone done this already? Should we use it, adapt it, or build our own?
 
-## 什么时候用
+## When to use
 
-- 用：新项目立项、要引入一个新功能、要自己写一个看起来“应该有现成的”东西。
-- 不用：十几行能写完的一次性脚本。
+- Use: starting a project, adding a feature, about to write something that "should already exist".
+- Skip: a throwaway script of a dozen lines.
 
-## 步骤
+## Steps
 
-1. **拆关键词。** 把需求拆成三到五组可搜索的词，中英文各一组。包括：功能名、库名的猜测、竞品名、论文里的术语。
-2. **先找现成的，再找经验。** 现成的去代码托管平台、包管理器、Awesome 列表找；经验去论坛、博客、论文找。
-3. **每个候选查五件事**：最近一次提交或发版、许可证、和现有技术栈的契合度、维护者和社区规模、已知的坑。
-4. **列表比较，最多五个候选。** 每个一行：能直接满足哪些需求、缺什么、引入成本。
-5. **给判断**：直接用、改造、还是自研。附一句理由和一个最坏情况。
+1. **Split into keywords.** Three to five searchable groups, in the user's language and in English. Include the feature name, a guess at library names, competitor names and the academic term.
+2. **Find products first, experience second.** Products: code hosting, package registries such as npm or PyPI, awesome lists. Experience: forums, blogs, papers.
+3. **For each candidate, check five things**: last commit or release, license, fit with the current stack, maintainer and community size, known pitfalls.
+4. **Compare at most five candidates.** One line each: which requirements it meets, what is missing, cost to adopt.
+5. **Advise**: use, adapt, or build. One reason, and the worst case.
 
-## 输出
+## Output
 
-```markdown
-结论：直接用 X，或改造 X，或自研。因为一句理由。
+```text
+Verdict: use X, or adapt X, or build. Because one reason.
 
-| 候选 | 满足 | 缺 | 成本 | 活跃 | 许可证 |
+| Candidate | Meets | Missing | Cost | Active | License |
 |---|---|---|---|---|---|
 
-最坏情况：一句话
+Worst case: one line
 ```
 
-## 边界
+## Boundaries
 
-- **时间盒。** 默认花十五分钟等价的工作量。找不到就明说“没找到”，并给出最接近的东西。
-- **不要为了找而找。** 引入一个没人维护的库，比自己写一百行更贵。
-- **说清不确定。** 没亲自跑过的候选，标“未验证”。
+- **Time-box.** About fifteen minutes of work by default. If nothing turns up, say "not found" and name the closest thing.
+- **Do not search for the sake of searching.** Adopting an unmaintained library costs more than writing a hundred lines.
+- **Say what is unverified.** A candidate you did not run gets marked "unverified".

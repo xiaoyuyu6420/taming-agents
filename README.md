@@ -1,3 +1,5 @@
+<p align="center"><img src=".claude-plugin/icon.png" width="128" alt="Taming Agents"></p>
+
 # Taming Agents · 调教 agent 的实战手册
 
 [![Check](https://github.com/xiaoyuyu6420/taming-agents/actions/workflows/check.yml/badge.svg)](https://github.com/xiaoyuyu6420/taming-agents/actions/workflows/check.yml)
@@ -7,18 +9,40 @@
 
 **每个手法都来自真实项目，带前后对比。没有证据的经验不收。**
 
-## 30 秒装上
+## 怎么装
+
+**当插件装**，一条命令，六个 skill 加一个 `/butler-zh` 命令：
+
+| 工具 | 怎么装 |
+|---|---|
+| Claude Code | `/plugin marketplace add xiaoyuyu6420/taming-agents`，然后 `/plugin install taming-agents@taming-agents` |
+| Codex | `codex plugin marketplace add xiaoyuyu6420/taming-agents`，然后在插件目录里安装 |
+| ZCode | 插件市场 → 添加 → 填 `xiaoyuyu6420/taming-agents` → 安装 |
+| 任何支持 Agent Skills 的 agent | `npx skills add xiaoyuyu6420/taming-agents` |
+
+装好后输入 `/butler-zh`，当前会话就按管家协议做事。三条路都验证过：ZCode 和 Codex 在本机实际装上了，Claude Code 通过了官方的 `plugin validate --strict`。
+
+**让人格常驻**，每句话都生效：
 
 ```bash
 git clone https://github.com/xiaoyuyu6420/taming-agents
 cd taming-agents
 python -I scripts/install.py install --target codex    # codex / zcode / claude
-python -I scripts/install.py skills --target codex
 ```
 
-第一行装人格，第二行装六个 skill。只依赖 Python 标准库。重复执行会原地更新，改之前自动备份，`uninstall` 能逐字节还原。
+只依赖 Python 标准库。重复执行会原地更新，改之前自动备份，`uninstall` 能逐字节还原。
 
-不想装？[管家协议](persona/butler.md) 整段复制进你的 `AGENTS.md` 也行。
+**只想抄一份**：[管家协议](persona/butler.md) 整段复制进你的 `AGENTS.md`。
+
+```text
+你 ──想要什么──▶ 强模型：出题、判卷、写教材
+                  │ 任务书：目标 · 约束 · 验收标准 · 红线
+                  ▼
+            便宜模型：执行 → 自检 → 互审
+                  │ 结论和证据
+                  ▼
+         强模型验收 ──▶ 汇报：结论 · 证据 · 要拍板的事 · 下一步
+```
 
 ## 为什么做这个
 
@@ -46,7 +70,7 @@ AI 把活干得又快又好之后，冒出一个新问题：人从哪里获得�
 |---|---|
 | 一页看完全部要点 | [速查表](cheatsheet.md) |
 | 直接抄一份人格 | [管家协议](persona/butler.md)，工具无关，任何读 `AGENTS.md` 或系统提示词的 agent 都能用。英文版：[The Butler Protocol](persona/butler.en.md) |
-| 装上就能用的技能 | [skills/](skills/README.md)：问诊、找轮子、任务书、验收、汇报、换思路 |
+| 装上就能用的技能 | [skills/](skills-zh/README.md)：问诊、找轮子、任务书、验收、汇报、换思路，中英各一份 |
 | 弄懂背后的打法 | [playbook/](playbook/README.md)：每篇一个主张，带证据和边界 |
 | 看真实案例 | [cases/](cases/README.md)：背景、调教前、调教动作、调教后、学到什么 |
 | 看我怎么学 | [journal/](journal/README.md)：成长记录 |

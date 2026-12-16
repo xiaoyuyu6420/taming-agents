@@ -23,8 +23,9 @@
 | 案例 | 复制 `templates/case.md` 到 `cases/NNN-slug.md`，在 `cases/README.md` 加一行 |
 | 日志 | 复制 `templates/journal.md` 到 `journal/YYYY-MM-DD.md`，在 `journal/README.md` 加一行 |
 | 打法 | `playbook/NN-slug.md`，在 `playbook/README.md` 加一行 |
-| skill | `skills/<name>/SKILL.md`，front-matter 必须有 `name` 和 `description`，`name` 和目录名一致；在 `skills/README.md` 加一行 |
-| 人格版本 | 改了 `persona/butler.md` 或 `butler.en.md` 的协议正文，就在两个文件的版本列表各加一条，并更新 `persona/VERSION` |
+| skill | 英文放 `skills/<name>/SKILL.md`，中文放 `skills-zh/<name>/SKILL.md`，目录名相同；front-matter 必须有 `name` 和 `description`；两边的 README 各加一行 |
+| 人格版本 | 改了 `persona/butler.md` 或 `butler.en.md` 的协议正文，就在两个文件的版本列表各加一条，并更新 `persona/VERSION`，再跑 `python -I scripts/build_commands.py` 重新生成 `/butler` 命令 |
+| 发版 | 根目录 `VERSION` 是插件版本的唯一来源，五份插件清单的版本由 CI 检查必须和它一致 |
 
 每次改完跑校验：
 

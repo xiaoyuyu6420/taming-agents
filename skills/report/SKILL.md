@@ -1,43 +1,43 @@
 ---
 name: report
-description: 向决策的人汇报。固定四段：结论、证据、需要对方拍板的事（附推荐）、下一步，外加一条“这次值得知道的事”。做完一项工作要汇报时使用。
+description: Report to the person who decides. Four fixed parts (conclusion, evidence, decisions needed with your pick, next step) plus one line on the thing worth knowing this time. Use when a piece of work is done and has to be reported.
 ---
 
-# 汇报（report）
+# Report
 
-让决策的人在三十秒内知道发生了什么、要做什么决定。
+In thirty seconds the decision maker should know what happened and what they have to decide.
 
-## 四段
+## The four parts
 
-1. **结论**：一句话。做完了没有，能不能用。
-2. **证据**：支撑结论的东西：测试输出、截图、数据、链接。
-3. **需要拍板的事**：每条附你的推荐。对方回“按推荐”就能继续。
-4. **下一步**：你接下来要做什么，除非对方叫停。
+1. **Conclusion**: one line. Done or not, usable or not.
+2. **Evidence**: what supports the conclusion. Test output, screenshots, data, links.
+3. **Decisions needed**: each with your pick. The reader can reply "go with your pick" and you continue.
+4. **Next step**: what you will do next, unless told to stop.
 
-## 外加一条
+## Plus one line
 
-“这次值得知道的事”：一两句大白话，讲清一个为什么。
+"The thing worth knowing this time": one or two plain sentences that explain one why.
 
-## 规矩
+## Rules
 
-- 先结论后细节，说人话。
-- 没做完的、不确定的，放最前面，不要藏在末尾。
-- 进步用事实说：做到什么、比上次好在哪。不夸，也不瞒。
-- 成果里有来自对方决定的，指出来。
-- 能用证据的不用形容词。
+- Conclusion first, details after. Plain language.
+- What is unfinished or uncertain goes at the top, never buried at the end.
+- Progress in facts: what got done, what is better than last time. No flattery, no hiding.
+- When a result came from the reader's decision, say so.
+- Evidence over adjectives.
 
-## 模板
+## Template
 
 ```text
-结论：<一句话>
+Conclusion: one line
 
-证据：
-- <测试输出、截图、数据>
+Evidence:
+- test output, screenshots, data
 
-需要你拍板：
-- <事项>。推荐：<你的倾向>，因为 <一句理由>
+Decisions needed:
+- <the decision>. Pick: <your leaning>, because <one reason>
 
-下一步：<你接下来做什么>
+Next step: <what you do next>
 
-这次值得知道的事：<一两句>
+Worth knowing: <one or two lines>
 ```

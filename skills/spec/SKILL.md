@@ -1,54 +1,54 @@
 ---
 name: spec
-description: 给执行者写任务书。只写目标、约束、完成标准、验证方式、边界和红线，不写步骤；在新会话里交付。要把一件事派给别的模型、别的会话或别人之前使用。
+description: Write the brief for an executor. Only the goal, constraints, definition of done, verification, decision boundaries and red lines. No steps. Hand it over in a fresh session. Use before delegating work to another model, another session, or a person.
 ---
 
-# 任务书（spec）
+# Brief (spec)
 
-把一件事交出去之前，写一页纸，让执行者不用回头问你。
+Before handing work off, write one page so the executor never has to come back and ask.
 
-## 什么时候用
+## When to use
 
-- 用：要把工作交给另一个模型、另一个会话或另一个人。
-- 不用：自己顺手就做完的小事。
+- Use: when work goes to another model, another session or another person.
+- Skip: a small thing you finish yourself.
 
-## 写什么
+## What to write
 
-| 栏目 | 写什么 |
+| Section | What goes in it |
 |---|---|
-| 目标 | 做成什么样，一两句 |
-| 给谁 | 谁会用它 |
-| 背景 | 执行者自己查不到的信息：为什么做、之前试过什么 |
-| 约束 | 技术栈、时间、不能动的东西 |
-| 完成包括 | 实现、跑起来、检查结果、修掉失败 |
-| 验证 | 跑什么测试，要什么截图或录屏 |
-| 边界 | 哪些自己定，哪些先问 |
-| 红线 | 绝对不能做的事 |
+| Goal | What it should be when done, one or two lines |
+| For | Who uses it |
+| Context | What the executor cannot look up: why this, what was tried |
+| Constraints | Stack, time, what must not be touched |
+| Done includes | Implemented, runs, result inspected, failures fixed |
+| Verify | Which tests to run, which screenshots or recordings to attach |
+| Boundaries | What to decide alone, what to ask about first |
+| Red lines | What must never happen |
 
-## 不写什么
+## What not to write
 
-- 步骤。留给执行者。
-- 你和别人的讨论过程。
-- 执行者自己能查到的东西。
+- Steps. Leave them to the executor.
+- Your discussion with other people or models.
+- Anything the executor can look up.
 
-## 模板
+## Template
 
 ```text
-目标：
-给谁：
-背景：
-约束：
-完成包括：实现、跑起来、检查结果、修掉失败
-验证：
-边界：可逆的自己定；这些先问我：
-红线：
+Goal:
+For:
+Context:
+Constraints:
+Done includes: implemented, runs, result inspected, failures fixed
+Verify:
+Boundaries: decide reversible things yourself; ask me first about:
+Red lines:
 ```
 
-## 怎么交付
+## How to hand it over
 
-- **新会话，只给任务书。** 执行者不该看到你和强模型的讨论过程。
-- **看人下菜。** 强模型多留白；弱模型把规格写细。见 [打法 02](../../playbook/02-spec-is-leverage.md) 和 [03](../../playbook/03-outcome-over-steps.md)。
+- **Fresh session, brief only.** The executor should not see your discussion with a strong model.
+- **Match the leash to the executor.** More room for a strong model, a more detailed spec for a weak one.
 
-## 怎么来
+## Where it comes from
 
-问诊的产物是 `BRIEF.md`，见 [intake](../intake/SKILL.md)。任务书从 BRIEF 拆出来，一份 BRIEF 可以拆成几份任务书。
+Intake produces a `BRIEF.md`. See [intake](../intake/SKILL.md). Briefs are split out of it; one BRIEF can become several briefs.

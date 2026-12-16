@@ -6,7 +6,7 @@
   python -I scripts/install.py install --target codex          # codex / zcode / claude / auto
   python -I scripts/install.py install --path 某个目录/AGENTS.md
   python -I scripts/install.py install --target codex --lang en --with-delegation
-  python -I scripts/install.py skills --target codex            # 把 skills/ 装进 skills 目录
+  python -I scripts/install.py skills --target codex [--lang en]   # 把 skills/ 装进 skills 目录
   python -I scripts/install.py skills --skills-dir 某个目录
   python -I scripts/install.py uninstall --target codex [--skills]
   python -I scripts/install.py print [--short] [--lang en]
@@ -181,8 +181,11 @@ def uninstall_one(path: Path) -> str:
     return "uninstalled"
 
 
-def repo_skills() -> list[Path]:
-    return sorted(p for p in (REPO / "skills").iterdir() if (p / "SKILL.md").exists())
+SKILL_SOURCE = {"zh": "skills-zh", "en": "skills"}
+
+
+def repo_skills(lang: str = "zh") -> list[Path]:
+    return sorted(p for p in (REPO / SKILL_SOURCE[lang]).iterdir() if (p / "SKILL.md").exists())
 
 
 def skills_root(args: argparse.Namespace) -> Path:
@@ -222,7 +225,7 @@ def cmd_install(args: argparse.Namespace) -> int:
 def cmd_skills(args: argparse.Namespace) -> int:
     root = skills_root(args)
     stamp = f"{SOURCE_URL} {version()}\n"
-    for skill in repo_skills():
+    for skill in repo_skills(args.lang):
         dest = root / skill.name
         if dest.exists() and not (dest / MARKER).exists():
             print(f"  跳过 {dest}：已有同名的别的 skill")
@@ -308,6 +311,7 @@ def main(argv: list[str]) -> int:
     p_skills = sub.add_parser("skills", help="安装或更新 skills")
     p_skills.add_argument("--target", default=None, help="codex / zcode / claude")
     p_skills.add_argument("--skills-dir", help="自定义 skills 目录")
+    p_skills.add_argument("--lang", choices=sorted(SOURCES), default="zh", help="zh 取 skills-zh/，en 取 skills/")
     p_skills.set_defaults(func=cmd_skills)
 
     p_uninstall = sub.add_parser("uninstall", help="卸载。必须明确指定目标")

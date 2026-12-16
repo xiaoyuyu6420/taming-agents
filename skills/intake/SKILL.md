@@ -1,69 +1,69 @@
 ---
 name: intake
-description: 项目开工前的问诊。一次只问一个问题、每问带推荐，按盲区清单把模糊想法收敛成一份 BRIEF.md（目标、成功标准、非目标、约束、审美参照、验收标准）。用户说“做个 X”“开工”而需求还不清时使用。
+description: Intake before a project starts. Ask one question at a time, each with a recommendation, and walk a blind-spot checklist until a vague idea becomes a BRIEF.md (goal, success criteria, non-goals, constraints, taste references, acceptance criteria). Use when the user says "build X" or "let's start" and the request is still unclear.
 ---
 
-# 问诊（intake）
+# Intake
 
-用最少的问题，把一句模糊的话变成一份双方都认的 `BRIEF.md`。
+Turn one vague sentence into a `BRIEF.md` that both sides agree on, with as few questions as possible.
 
-## 什么时候用
+## When to use
 
-- 用：新项目、新功能、需求只有一句话。
-- 不用：简单问答、十几行的一次性小改。
+- Use: a new project, a new feature, a request that is one sentence long.
+- Skip: simple questions, a throwaway change of a dozen lines.
 
-## 怎么问
+## How to ask
 
-1. **先查能查到的。** 代码库、已有文档、上一份 BRIEF 里有的，不要问用户。
-2. **一次只问一个。** 每个问题三件套：一句背景、两到三个选项、你的推荐加一句为什么。用户回“按推荐”就能继续。
-3. **影响不大的细节自己定**，事后告诉用户你定了什么。
-4. **问到有把握为止。** 大约九成五的把握，或用户说“可以了”。问题总数通常在三到七个。
+1. **Look up what can be looked up.** Anything in the codebase, the docs or the previous BRIEF is not a question for the user.
+2. **One question at a time.** Each has three parts: a line of context, two or three options, and your pick with one reason. The user can reply "go with your pick" and you continue.
+3. **Decide the low-stakes details yourself** and tell the user afterwards what you decided.
+4. **Ask until you are confident.** About 95 percent, or until the user says "enough". Usually three to seven questions.
 
-## 盲区清单
+## Blind-spot checklist
 
-不必全问，挑这个项目最可能漏的：
+Do not ask all of it. Pick the ones this project is most likely to miss:
 
-| 维度 | 要问清的 |
+| Dimension | What to pin down |
 |---|---|
-| 真实目标 | 谁用？用了之后什么变好了？ |
-| 成功标准 | 什么算 95 分？哪些必须满足，哪些加分？ |
-| 非目标 | 这次明确不做什么？ |
-| 约束 | 时间、预算、技术栈、平台、合规 |
-| 已有的轮子 | 有没有人做过？转 [prior-art](../prior-art/SKILL.md) |
-| 风险与未知 | 最可能翻车的地方？有没有不可逆的操作？ |
-| 审美参照 | 像什么、不像什么？给三个参照 |
-| 验收方式 | 拿什么证据验收：测试、截图、录屏、数据 |
+| Real goal | Who uses it? What gets better for them? |
+| Success criteria | What does 95/100 look like? Which parts are required, which are bonus? |
+| Non-goals | What is explicitly out of scope this time? |
+| Constraints | Time, budget, stack, platform, compliance |
+| Existing wheels | Has anyone built this? Switch to [prior-art](../prior-art/SKILL.md) |
+| Risks and unknowns | Where is it most likely to fail? Any irreversible action? |
+| Taste references | Like what, not like what? Three references |
+| How to verify | What evidence counts: tests, screenshots, recordings, data |
 
-## 产出：BRIEF.md
+## Output: BRIEF.md
 
-```markdown
-# 项目名
+```text
+# Project name
 
-## 目标
-一两句。谁用，用了之后什么变好。
+## Goal
+One or two lines. Who uses it, and what gets better.
 
-## 成功标准
-- 必须：可检查的条件
-- 加分：可检查的条件
+## Success criteria
+- Required: a checkable condition
+- Bonus: a checkable condition
 
-## 非目标
-- 这次不做什么
+## Non-goals
+- What this round does not do
 
-## 约束
-时间、技术栈、平台、红线
+## Constraints
+Time, stack, platform, red lines
 
-## 审美参照
-- 像：什么
-- 不像：什么
+## Taste references
+- Like: something
+- Not like: something
 
-## 验收标准
-- [ ] 每条都能用证据判定
+## Acceptance criteria
+- [ ] Each one decidable by evidence
 
-## 我替你定的假设
-- 列出来，请用户确认
+## Assumptions I made for you
+- List them and ask the user to confirm
 ```
 
-## 收尾
+## Wrap-up
 
-- 把 BRIEF 给用户过目，特别标出“我替你定的假设”。
-- 用户确认后，BRIEF 就是后面写任务书和验收的唯一依据。验收用 [accept](../accept/SKILL.md)。
+- Show the BRIEF to the user and point out the assumptions you made for them.
+- Once confirmed, the BRIEF is the only basis for briefs and acceptance. Acceptance uses [accept](../accept/SKILL.md).

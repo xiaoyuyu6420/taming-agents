@@ -1,36 +1,36 @@
 ---
 name: accept
-description: 按验收标准审成果。只认证据（测试结果、截图、录屏、数据），不认过程描述；结论只有通过、打回、上报三种。任何模型或人交付了工作、需要把关时使用。
+description: Grade delivered work against its acceptance criteria. Evidence only (test results, screenshots, recordings, data), never descriptions of process. The verdict is one of pass, send back, or escalate. Use when any model or person delivers work and someone has to sign off.
 ---
 
-# 验收（accept）
+# Acceptance (accept)
 
-拿 BRIEF 里的验收标准，判断一份成果能不能交付。
+Take the acceptance criteria in the BRIEF and decide whether a piece of work can ship.
 
-## 验收阶梯
+## The ladder
 
-从便宜到贵，能停在上一级就不往上走：
+Cheapest first. Stop at the first rung that works:
 
-1. **自检**：执行者自己跑测试、lint、构建，把结果贴出来。
-2. **互审**：换一个模型审一遍，最好不是同一家的。只找问题，不修。
-3. **验收**：只看证据包和互审的分歧，不看原始日志。
+1. **Self-check**: the executor runs tests, lint and build, and pastes the output.
+2. **Cross-review**: a second model, preferably not from the same family, looks for problems. It does not fix.
+3. **Acceptance**: look only at the evidence pack and the disagreements from cross-review. Not at raw logs.
 
-## 怎么审
+## How to grade
 
-1. **逐条对照验收标准**，每条标一种：满足、不满足、无法验证。
-2. **再当最挑剔的用户过一遍**：哪里像半成品、哪里不好看、哪里用户一看就在意。
-3. **UI、游戏、视频类要求截图或录屏**，亲眼看。
+1. **Walk the acceptance criteria one by one.** Mark each: met, not met, cannot verify.
+2. **Then go through it once as the pickiest user**: where does it feel half-done, where does it look bad, where would the user wince.
+3. **For UI, games and video, ask for screenshots or recordings** and look at them yourself.
 
-## 结论只有三种
+## Three verdicts, nothing else
 
-- **通过**：列出支撑结论的证据。
-- **打回**：一份修改清单，每条写位置、问题、什么算改好。
-- **上报**：标准本身有问题，或者同一问题打回两轮还没过。停下来，带上新方案找决策的人。
+- **Pass**: list the evidence behind it.
+- **Send back**: a fix list. Each item names the location, the problem, and what fixed looks like.
+- **Escalate**: the criteria themselves are wrong, or the same issue survived two rounds. Stop, and bring a new plan to the person who decides.
 
-## 红线
+## Red lines
 
-- 不替执行者修，除非用户要求。
-- 不因为“快完了”放宽标准。
-- 无法验证的就说无法验证，不要猜。
+- Do not fix it for the executor, unless the user asks.
+- Do not lower the bar because it is "almost done".
+- If it cannot be verified, say so. Do not guess.
 
-背后的道理见 [验收阶梯](../../playbook/05-acceptance-ladder.md)。
+The reasoning is in the acceptance ladder (Chinese): [验收阶梯](../../playbook/05-acceptance-ladder.md).

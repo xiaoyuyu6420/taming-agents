@@ -1,34 +1,42 @@
 # Skills
 
-按需加载的流程。agent 平时只看到一句描述，触发时才读全文，所以不占常驻上下文。
+On-demand procedures. The agent only sees a one-line description until a skill triggers, so they cost nothing in the always-on context.
 
-| skill | 做什么 | 什么时候触发 |
+| Skill | What it does | Triggers when |
 |---|---|---|
-| [intake](intake/SKILL.md) | 问诊：一次一问，把模糊想法变成 `BRIEF.md` | 新项目开工，需求还不清 |
-| [prior-art](prior-art/SKILL.md) | 找轮子：查现成方案，给“用、改、自研”的判断 | 写新功能、新工具、新项目之前 |
-| [spec](spec/SKILL.md) | 任务书：只写目标、约束、完成标准、红线，不写步骤 | 要把一件事派给别人或别的模型之前 |
-| [accept](accept/SKILL.md) | 验收：只认证据，结论只有三种 | 任何模型或人交付了工作 |
-| [report](report/SKILL.md) | 汇报：四段，外加一条“这次值得知道的事” | 做完一项工作要汇报 |
-| [unstick](unstick/SKILL.md) | 换思路：两轮不过就停，重新定义问题 | 反复修同一个问题没有进展 |
+| [intake](intake/SKILL.md) | Intake: one question at a time, turning a vague idea into a `BRIEF.md` | A new project starts and the request is unclear |
+| [prior-art](prior-art/SKILL.md) | Existing wheels: search what already exists, then advise use, adapt or build | Before writing a new feature, tool or project |
+| [spec](spec/SKILL.md) | Brief: goal, constraints, done, verification, red lines. No steps | Before handing work to another model, session or person |
+| [accept](accept/SKILL.md) | Acceptance: evidence only, three verdicts | Any model or person delivers work |
+| [report](report/SKILL.md) | Report: four parts plus one thing worth knowing | When it is time to report |
+| [unstick](unstick/SKILL.md) | Unstick: after two failed rounds, stop and reframe | The same problem keeps surviving fixes |
 
-六个 skill 互相独立，可以只装一个。接起来是一条线：intake 产出 `BRIEF.md`，prior-art 决定用什么轮子，spec 写任务书，accept 验收，report 汇报，卡住了用 unstick。
+The six skills are independent, so install one or all of them. Together they form a line: intake produces a `BRIEF.md`, prior-art decides which wheels to use, spec writes the brief, accept grades the result, report tells the decision maker, and unstick is for when it jams.
 
-## 安装
+## Install
 
-在仓库根目录：
+Any agent that reads Agent Skills:
 
-    python -I scripts/install.py skills --target codex    # codex / zcode / claude
+```bash
+npx skills add xiaoyuyu6420/taming-agents
+```
 
-或者手动把 skill 目录复制到你的 agent 读的 skills 目录：
+From a clone of this repository:
 
-| 工具 | 目录 |
+```bash
+python -I scripts/install.py skills --target codex --lang en   # codex / zcode / claude
+```
+
+Or copy the skill folders by hand:
+
+| Tool | Directory |
 |---|---|
 | Codex | `~/.agents/skills/` |
-| ZCode | `~/.agents/skills/` 或 `~/.zcode/skills/` |
+| ZCode | `~/.agents/skills/` or `~/.zcode/skills/` |
 | Claude Code | `~/.claude/skills/` |
 
-安装脚本不会碰同名的别的 skill，卸载时也只卸自己装的那些。
+The Chinese versions live in [skills-zh](../skills-zh/README.md). The installer never touches a same-named skill it did not install, and uninstall only removes its own.
 
-## 写新的
+## Write a new one
 
-一个目录一个 skill，入口是 `SKILL.md`。`description` 一句话写清什么时候触发。正文写“怎么做”，别写成人格。见 [CONTRIBUTING.md](../CONTRIBUTING.md)。
+One directory per skill, with `SKILL.md` as the entry file. The `description` says in one sentence when it triggers. The body is "how", not a persona. See [CONTRIBUTING.md](../CONTRIBUTING.md).

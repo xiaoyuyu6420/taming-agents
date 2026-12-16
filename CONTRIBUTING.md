@@ -17,9 +17,11 @@
 
 ## 投 skill
 
-- 一个目录一个 skill，入口是 `SKILL.md`，front-matter 必须有 `name` 和 `description`。
+- 英文放 `skills/<name>/SKILL.md`，中文放 `skills-zh/<name>/SKILL.md`，两边目录名相同。
+- 入口是 `SKILL.md`，front-matter 必须有 `name` 和 `description`。
 - `description` 一句话写清什么时候触发。
 - 正文写“怎么做”，别写成人格。
+- 在两边的 README 里各加一行。
 
 ## 提议打法
 

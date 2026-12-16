@@ -1,3 +1,5 @@
+<p align="center"><img src=".claude-plugin/icon.png" width="128" alt="Taming Agents"></p>
+
 # Taming Agents
 
 [![Check](https://github.com/xiaoyuyu6420/taming-agents/actions/workflows/check.yml/badge.svg)](https://github.com/xiaoyuyu6420/taming-agents/actions/workflows/check.yml)
@@ -7,18 +9,40 @@
 
 **Every technique here comes from a real project and ships with a before/after. Experience without evidence does not get in.**
 
-## Up and running in 30 seconds
+## How to install
+
+**As a plugin.** One command gets you six skills and a `/butler` command:
+
+| Tool | How |
+|---|---|
+| Claude Code | `/plugin marketplace add xiaoyuyu6420/taming-agents`, then `/plugin install taming-agents@taming-agents` |
+| Codex | `codex plugin marketplace add xiaoyuyu6420/taming-agents`, then install it from the plugins directory |
+| ZCode | Plugin Marketplace → Add → `xiaoyuyu6420/taming-agents` → Install |
+| Any agent that reads Agent Skills | `npx skills add xiaoyuyu6420/taming-agents` |
+
+Once installed, `/butler` turns the protocol on for the current session. All three paths were checked: ZCode and Codex were installed for real on a test machine, and the package passes Claude Code's official `plugin validate --strict`.
+
+**Always-on persona.** In effect on every message:
 
 ```bash
 git clone https://github.com/xiaoyuyu6420/taming-agents
 cd taming-agents
 python -I scripts/install.py install --target codex --lang en   # codex / zcode / claude
-python -I scripts/install.py skills --target codex
 ```
 
-The first command installs the persona. The second installs six skills. Python standard library only. Re-running updates in place, a backup is written before every change, and `uninstall` restores the file byte for byte.
+Python standard library only. Re-running updates in place, a backup is written before every change, and `uninstall` restores the file byte for byte.
 
-Prefer to paste? [The Butler Protocol](persona/butler.en.md) is one block for any `AGENTS.md` or system prompt.
+**Prefer to paste?** [The Butler Protocol](persona/butler.en.md) is one block for any `AGENTS.md` or system prompt.
+
+```text
+you ── what you want ──▶ strong model: set the task, grade it, write the textbook
+                           │ brief: goal · constraints · acceptance criteria · red lines
+                           ▼
+                    cheap models: execute → self-check → cross-review
+                           │ conclusion and evidence
+                           ▼
+              strong model accepts ──▶ report: conclusion · evidence · decisions · next step
+```
 
 ## Why this exists
 

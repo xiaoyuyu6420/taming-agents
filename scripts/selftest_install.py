@@ -67,12 +67,15 @@ def test_persona() -> None:
 
 
 def test_skills() -> None:
-    print("skills：安装、不碰别人的、只卸自己的")
+    print("skills：安装、两种语言、不碰别人的、只卸自己的")
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp) / "skills"
-        run("skills", "--skills-dir", str(root))
+        run("skills", "--skills-dir", str(root), "--lang", "en")
         expected = sorted(p.name for p in (REPO / "skills").iterdir() if (p / "SKILL.md").exists())
-        check("全部装上，带标记", sorted(p.name for p in root.iterdir()) == expected and all((root / n / MARKER).exists() for n in expected))
+        check("英文版全部装上，带标记", sorted(p.name for p in root.iterdir()) == expected and all((root / n / MARKER).exists() for n in expected))
+        check("英文版内容和仓库一致", all((root / n / "SKILL.md").read_bytes() == (REPO / "skills" / n / "SKILL.md").read_bytes() for n in expected))
+        run("skills", "--skills-dir", str(root), "--lang", "zh")
+        check("切到中文版后内容和仓库一致", all((root / n / "SKILL.md").read_bytes() == (REPO / "skills-zh" / n / "SKILL.md").read_bytes() for n in expected))
         mine = root / "mine"
         mine.mkdir()
         (mine / "SKILL.md").write_text("---\nname: mine\n---\n", encoding="utf-8")

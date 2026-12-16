@@ -1,0 +1,18 @@
+{
+  "name": "taming-agents",
+  "owner": { "name": "xiaoyuyu6420", "url": "https://github.com/xiaoyuyu6420" },
+  "metadata": {
+    "description": "A field manual for taming AI agents: a butler persona, six skills and the playbook behind them.",
+    "version": "0.3.0"
+  },
+  "plugins": [
+    {
+      "name": "taming-agents",
+      "source": "./",
+      "description": "A tool-agnostic butler persona, six skills (intake, prior-art, spec, accept, report, unstick) and the playbook behind them.",
+      "version": "0.3.0",
+      "category": "productivity",
+      "tags": ["agent", "persona", "prompt-engineering", "context-engineering"]
+    }
+  ]
+}
