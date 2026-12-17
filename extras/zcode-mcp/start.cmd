@@ -19,6 +19,8 @@ if not defined DEFAULT_MODE set DEFAULT_MODE=guarded
 if not defined FULL_ACCESS set FULL_ACCESS=off
 if not defined ALLOW_ROOTS set ALLOW_ROOTS=
 if not defined MAX_MINUTES set MAX_MINUTES=30
+rem ZCODE_REMOTE_MODEL  default model for tasks: providerId/modelId (empty = ZCode's own default)
+if not defined ZCODE_REMOTE_MODEL set ZCODE_REMOTE_MODEL=new-provider/deepseek-v4.1-flash
 rem ZCODE_REMOTE_ZCODE_CLI  full path to zcode.cjs, only needed when ZCode is not
 rem               installed under "C:\Program Files\ZCode"
 rem ==================================================================
@@ -27,6 +29,7 @@ set ZCODE_REMOTE_DEFAULT_MODE=%DEFAULT_MODE%
 set ZCODE_REMOTE_FULL_ACCESS=%FULL_ACCESS%
 set ZCODE_REMOTE_ALLOW_ROOTS=%ALLOW_ROOTS%
 set ZCODE_REMOTE_MAX_MINUTES=%MAX_MINUTES%
+set ZCODE_REMOTE_MODEL=%ZCODE_REMOTE_MODEL%
 
 if not exist api-key.txt (
   echo [ERROR] api-key.txt is missing. It holds the key the other machine must use.

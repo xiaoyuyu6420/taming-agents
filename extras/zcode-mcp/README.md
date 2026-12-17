@@ -91,6 +91,25 @@ Claude Code、Cursor 等其他客户端同理（HTTP 远程 MCP 加 Bearer 认�
 | `zcode_wait` | 续等或查进度，每次最多等 55 秒，没跑完就再调一次 |
 | `zcode_cancel` | 取消还在跑的任务 |
 
+### zcode_run 的其它参数
+
+| 参数 | 作用 |
+|---|---|
+| `goal` | `true` = 按 ZCode 的 Goal 模式跑（等价 `zcode --target`）：`prompt` 当成“可校验的目标”，每轮自动验证，没达成会自己继续，直到达成。不能和 `plan` 同用 |
+| `workflow` | `onDemand` / `alwaysOn` / `disabled`：ZCode 的动态 workflow 模式（`--workflow-mode`），让它自己建 workflow 编排子代理 |
+| `model` | 这次任务用哪个模型，`providerId/modelId`（如 `new-provider/deepseek-v4.1-flash`）。不填用 `start.cmd` 的 `ZCODE_REMOTE_MODEL`（默认设成了 deepseek-v4.1-flash），再没有用 ZCode 自己的默认 |
+| `effort` | 推理强度，和 `model` 一起用（low / medium / high / xhigh / max，按模型支持） |
+
+### 常用打法（MCP 的 instructions 里也写了，调用方模型能直接看到）
+
+1. **强模型定计划，ZCode 实现**：把计划原文放进 `prompt`，`mode` 用 `guarded`。
+2. **先调研/出方案**：`mode: "plan"`，尽量只读。
+3. **多轮迭代才能做完的活**：`goal: true`，`prompt` 写成可校验的目标（“修好所有 TS 编译错误并让测试全过”）。
+4. **让它动态编排子代理**：`workflow: "onDemand"`。
+5. **指定模型**：`model` + `effort`。
+
+`start.cmd` 里多了个 `ZCODE_REMOTE_MODEL`：所有任务的默认模型（设的是 `new-provider/deepseek-v4.1-flash`）；`zcode_run` 的 `model` 参数可以逐次覆盖它。
+
 要点：
 
 - **路径都是这台电脑的路径。** 不传 `cwd` 就在 `workspace\` 目录里干活；要让它从

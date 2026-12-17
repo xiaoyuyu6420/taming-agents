@@ -16,6 +16,7 @@
 // 环境变量：
 //   ZCODE_REMOTE_ZCODE_CLI       zcode.cjs 的完整路径
 //   ZCODE_REMOTE_DEFAULT_MODE     默认权限模式：plan（计划）/ guarded（自主）/ yolo（完全访问，需授权）。默认 guarded
+//   ZCODE_REMOTE_MODEL          默认模型：providerId/modelId（如 new-provider/deepseek-v4.1-flash）。空 = ZCode 自己的默认
 //   ZCODE_REMOTE_FULL_ACCESS      是否授权"完全访问"（yolo）：设为 on 才允许调用方使用，默认不允许
 //   ZCODE_REMOTE_ALLOW_ROOTS      额外允许当工作目录的根路径，多个用 ; 分隔（默认工作区之外的）
 //   ZCODE_REMOTE_MAX_MINUTES      单个任务最长运行分钟数（默认 30，超时会被终止）
@@ -64,6 +65,7 @@ const MAX_MINUTES = Number(process.env.ZCODE_REMOTE_MAX_MINUTES) || 30;
 const MAX_CONCURRENT = Number(process.env.ZCODE_REMOTE_MAX_CONCURRENT) || 2;
 const MAX_OUTPUT = Number(process.env.ZCODE_REMOTE_MAX_OUTPUT) || 60000;
 const WAIT_SECONDS = Math.min(Number(process.env.ZCODE_REMOTE_WAIT_SECONDS) || 45, 55);
+const DEFAULT_MODEL = (process.env.ZCODE_REMOTE_MODEL || '').trim();
 const MAX_PROMPT_CHARS = 20000; // Windows 命令行总长上限约 3 万字符，prompt 是当作参数传的
 const JOB_RETENTION_MS = 3 * 24 * 3600 * 1000;
 
@@ -150,11 +152,17 @@ function runJob(jobDir) {
   const zcodeCli = meta.zcodeCli || ZCODE_CJS;
   if (!fs.existsSync(zcodeCli)) return finish({ exitCode: null, error: `找不到 ZCode CLI：${zcodeCli}` });
 
-  const args = [zcodeCli, '--prompt', meta.prompt, '--cwd', meta.cwd, '--json', '--mode', meta.mode];
+  const args = [zcodeCli];
+  if (meta.goal) args.push('--target', meta.prompt, '--target-replace');
+  else args.push('--prompt', meta.prompt);
+  args.push('--cwd', meta.cwd, '--json', '--mode', meta.mode);
+  if (meta.workflow) args.push('--workflow-mode', meta.workflow);
   if (meta.mode !== 'yolo') args.push('--disallowed-tools', ...RESTRICTED_TOOLS);
   if (meta.resume) args.push('--resume', meta.resume);
   // 工作目录显式设成任务目录，不靠继承
-  const child = spawn(process.execPath, args, { cwd: meta.cwd, env: buildChildEnv(), stdio: ['ignore', out, err], windowsHide: true });
+  const childEnv = buildChildEnv();
+  if (meta.modelConfig) childEnv.ZCODE_PERSONAL_PROVIDER_CONFIG_FILE = meta.modelConfig;
+  const child = spawn(process.execPath, args, { cwd: meta.cwd, env: childEnv, stdio: ['ignore', out, err], windowsHide: true });
   let timedOut = false;
   const timer = setTimeout(() => { timedOut = true; killTree(child.pid); }, meta.maxMs);
   child.on('error', (e) => { clearTimeout(timer); finish({ exitCode: null, error: `无法启动 ZCode：${e.message}` }); });
@@ -237,6 +245,9 @@ function formatResult(state, jobId) {
   const head = [
     `任务ID: ${jobId}`,
     `权限模式: ${meta.mode}`,
+    ...(meta.goal ? ['Goal 模式: 是（每轮自动验证）'] : []),
+    ...(meta.model ? [`模型: ${meta.model}${meta.effort ? ' / ' + meta.effort : ''}`] : []),
+    ...(meta.workflow ? [`Workflow 模式: ${meta.workflow}`] : []),
     `工作目录: ${meta.cwd}`,
     `耗时: ${Math.max(0, Math.round((endedAt - meta.createdAt) / 1000))} 秒`,
   ].join('\n');
@@ -306,6 +317,14 @@ async function callRun(args) {
   if (prompt.length > MAX_PROMPT_CHARS) throw new Error(`prompt 太长（${prompt.length} 字符），上限 ${MAX_PROMPT_CHARS} 字符`);
   const mode = args?.mode || DEFAULT_MODE;
   if (!MODES.includes(mode)) throw new Error(`mode 只能是 ${MODES.join(' / ')}`);
+  const goal = args?.goal === true;
+  const workflow = String(args?.workflow ?? '').trim();
+  if (workflow && !['disabled', 'onDemand', 'alwaysOn'].includes(workflow)) throw new Error('workflow 只能是 disabled / onDemand / alwaysOn');
+  if (goal && mode === 'plan') throw new Error('goal 模式不能和 plan 模式一起用：plan 模式下不会自动续跑，请用 guarded 或更高');
+  const model = String(args?.model ?? '').trim() || DEFAULT_MODEL;
+  const effort = String(args?.effort ?? '').trim();
+  if (effort && !model) throw new Error('effort 需要和 model 一起用');
+  if (model && !model.includes('/')) throw new Error('model 要写成 providerId/modelId，例如 new-provider/deepseek-v4.1-flash');
   if (mode === 'yolo' && !FULL_ACCESS) {
     throw new Error('这台电脑没有授权"完全访问"。默认只能用自主模式（guarded）或计划模式（plan）；'
       + '要用完全访问，需由这台电脑的所有者在 start.cmd 里把 FULL_ACCESS 设为 on 后重启服务');
@@ -322,7 +341,17 @@ async function callRun(args) {
   const jobId = `job_${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}_${Math.random().toString(36).slice(2, 6)}`;
   const dir = path.join(JOBS_DIR, jobId);
   fs.mkdirSync(dir, { recursive: true });
-  writeJson(path.join(dir, 'meta.json'), { id: jobId, createdAt: Date.now(), prompt, cwd, mode, resume, maxMs: MAX_MINUTES * 60000, zcodeCli: ZCODE_CJS });
+  let modelConfig = '';
+  if (model) {
+    const i = model.lastIndexOf('/');
+    const cfg = readJson(PERSONAL_PROVIDER_CONFIG);
+    if (!cfg) throw new Error(`读不到 ${PERSONAL_PROVIDER_CONFIG}`);
+    cfg.config = cfg.config || {};
+    cfg.config.defaultModelSelection = { providerId: model.slice(0, i), modelId: model.slice(i + 1), ...(effort ? { options: { reasoningLevel: effort } } : {}) };
+    modelConfig = path.join(dir, 'provider_config.json');
+    writeJson(modelConfig, cfg);
+  }
+  writeJson(path.join(dir, 'meta.json'), { id: jobId, createdAt: Date.now(), prompt, cwd, mode, resume, goal, workflow, model, effort, modelConfig, maxMs: MAX_MINUTES * 60000, zcodeCli: ZCODE_CJS });
 
   const cmdline = `"${LAUNCHER}" "${process.execPath}" "${SELF}" --run-job "${dir}"`;
   const pid = launchViaWmi(cmdline, cwd);
@@ -375,6 +404,10 @@ const TOOLS = [{
       mode: { type: 'string', enum: MODES, description: `权限模式，默认自主模式（guarded）。${MODE_DOC}` },
       resume: { type: 'string', description: '上一轮结果里的会话ID。带上它就接着同一个会话继续，ZCode 记得之前聊过什么' },
       waitSeconds: { type: 'integer', minimum: 0, maximum: 55, description: `这次最多等多少秒，默认 ${WAIT_SECONDS}。填 0 就是派完立刻返回任务 ID` },
+      goal: { type: 'boolean', description: '把这次任务按 ZCode 的 Goal 模式跑（等价 zcode --target）：prompt 会被当成“可校验的目标”，每轮结束自动验证，没达成会自己继续迭代，直到达成才结束。适合一句话说得清、要多轮才能做完的活。不能和 plan 模式一起用。' },
+      workflow: { type: 'string', enum: ['disabled', 'onDemand', 'alwaysOn'], description: 'ZCode 的动态 workflow 模式（--workflow-mode）。onDemand：需要时由 ZCode 自己建 workflow 编排子代理；alwaysOn：总是允许。默认 disabled。' },
+      model: { type: 'string', description: '这次任务用哪个模型，写成 providerId/modelId（例：new-provider/deepseek-v4.1-flash）。不填用服务端默认（start.cmd 的 ZCODE_REMOTE_MODEL，再没有就用 ZCode 自己的默认）' },
+      effort: { type: 'string', description: '推理强度，和 model 一起用（如 low / medium / high / xhigh / max，按该模型支持档位）' },
     },
     required: ['prompt'],
     additionalProperties: false,
@@ -423,7 +456,13 @@ function serve() {
         protocolVersion: '2024-11-05',
         capabilities: { tools: {} },
         serverInfo: { name: 'zcode-remote', version: '1.0.0' },
-        instructions: '这些工具把任务派给另一台电脑（服务端）上的 ZCode 编程 Agent，用的是那台电脑的模型套餐。长任务用 zcode_run → zcode_wait 的方式等结果。',
+        instructions: '这些工具把任务派给另一台电脑（服务端）上的 ZCode 编程 Agent，用的是那台电脑的模型套餐。长任务用 zcode_run → zcode_wait 的方式等结果。'
+          + '\n常用打法：'
+          + '\n1) 强模型定计划，ZCode 实现：自己把计划写清楚，把计划原文放进 prompt（mode 用 guarded）让 ZCode 照着做。'
+          + '\n2) 想让 ZCode 先调研/出方案：mode 用 plan（尽量只读）。'
+          + '\n3) 一句话说得清、要多轮迭代的活：goal: true，prompt 写成可校验的目标（如“修复所有 TS 编译错误并让测试全过”）。ZCode 每轮自动验证，没达成会自己继续。'
+          + '\n4) 想让它动态编排子代理：workflow: "onDemand"（按需）或 "alwaysOn"。'
+          + '\n5) 想指定模型：model: "providerId/modelId"（如 new-provider/deepseek-v4.1-flash），可配 effort；不传用服务端默认模型。',
       }});
     } else if (msg.method === 'ping') {
       send({ id: msg.id, result: {} });
@@ -493,6 +532,7 @@ async function doctor() {
   console.log(`网关程序       ${mark(fs.existsSync(GATEWAY_EXE))} ${GATEWAY_EXE}`);
   console.log(`接入密钥       ${countKeys()} 把（${KEY_FILE}，一行一把）`);
   console.log(`默认权限模式   ${MODES.includes(DEFAULT_MODE) ? DEFAULT_MODE : `${DEFAULT_MODE}（不合法，应为 ${MODES.join(' / ')}）`}`);
+  console.log(`默认模型       ${DEFAULT_MODEL || '（未设：用 ZCode 自己的默认）'}`);
   console.log(`完全访问       ${FULL_ACCESS ? '已授权，调用方可以用 yolo' : '未授权，调用方用 yolo 会被拒绝'}`);
   console.log(`允许的工作目录 ${ALLOW_ROOTS.join(' ; ')}`);
   console.log(`限制           单任务最长 ${MAX_MINUTES} 分钟 / 最多同时 ${MAX_CONCURRENT} 个 / 默认等 ${WAIT_SECONDS} 秒`);
