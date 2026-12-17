@@ -26,6 +26,8 @@
 | skill | 英文放 `skills/<name>/SKILL.md`，中文放 `skills-zh/<name>/SKILL.md`，目录名相同；front-matter 必须有 `name` 和 `description`；两边的 README 各加一行 |
 | 人格版本 | 改了 `persona/butler.md` 或 `butler.en.md` 的协议正文，就在两个文件的版本列表各加一条，并更新 `persona/VERSION`，再跑 `python -I scripts/build_commands.py` 重新生成 `/butler` 命令 |
 | 发版 | 根目录 `VERSION` 是插件版本的唯一来源，五份插件清单的版本由 CI 检查必须和它一致 |
+| 可选扩展 | `extras/<name>/`，不进默认安装；在主 README 的“可选扩展”表里加一行 |
+| 隐私 | 不写真实内网 IP（用 192.0.2.x 这类文档示例地址）、用户名路径、邮箱；CI 会拦 192.168.x.x |
 
 每次改完跑校验：
 

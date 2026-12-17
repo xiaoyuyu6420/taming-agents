@@ -71,6 +71,14 @@ python -I scripts/install.py install --target codex    # codex / zcode / claude
          强模型验收 ──▶ 汇报：结论 · 证据 · 要拍板的事 · 下一步
 ```
 
+## 可选扩展
+
+默认安装不装它们，按需自己装。
+
+| 扩展 | 是什么 | 平台 |
+|---|---|---|
+| [zcode-mcp](extras/zcode-mcp/README.md) | 把本机 ZCode 变成局域网 MCP 服务：另一台机器（或本机 Codex）能派任务给它的 ZCode 去做 | Windows |
+
 ## 为什么做这个
 
 AI 把活干得又快又好之后，冒出一个新问题：人从哪里获得成就感？

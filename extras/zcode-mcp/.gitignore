@@ -1,0 +1,14 @@
+# 接入密钥：绝不进仓库（克隆后用 node server.mjs --new-key 生成自己的）
+api-key.txt
+
+# 运行时数据（服务会自动重建）
+jobs/
+workspace/
+sessions.json
+
+# 第三方程序（98MB）和编译产物，克隆后按 README"从一份新的克隆开始"补齐
+supergateway/
+launcher.exe
+
+# 修改前的本地备份
+*.bak-*

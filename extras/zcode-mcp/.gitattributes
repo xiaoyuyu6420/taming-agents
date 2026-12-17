@@ -1,0 +1,5 @@
+# 这是只在 Windows 上跑的项目：脚本一律用 Windows 换行，免得 cmd 和 PowerShell 解析出问题
+* text=auto
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+*.exe binary

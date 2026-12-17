@@ -1,6 +1,6 @@
 {
   "name": "taming-agents",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "A field manual for taming AI agents: a tool-agnostic butler persona, six skills (intake, prior-art, spec, accept, report, unstick) and the playbook behind them.",
   "author": { "name": "xiaoyuyu6420", "url": "https://github.com/xiaoyuyu6420" },
   "homepage": "https://github.com/xiaoyuyu6420/taming-agents",

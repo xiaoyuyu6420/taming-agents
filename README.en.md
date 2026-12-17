@@ -71,6 +71,14 @@ you ── what you want ──▶ strong model: set the task, grade it, write t
               strong model accepts ──▶ report: conclusion · evidence · decisions · next step
 ```
 
+## Optional extras
+
+Not installed by default. Take what you need.
+
+| Extra | What it is | Platform |
+|---|---|---|
+| [zcode-mcp](extras/zcode-mcp/README.md) | Expose your local ZCode as a LAN MCP service so another machine (or Codex on the same machine) can dispatch tasks to it. | Windows |
+
 ## Why this exists
 
 Once AI does the work fast and well, a new question shows up: where does a person get their sense of accomplishment?

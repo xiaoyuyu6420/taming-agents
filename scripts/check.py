@@ -12,7 +12,7 @@
   6. persona/VERSION 和人格文件的版本列表一致
   7. commands/ 里的命令和人格文件一字不差
   8. 插件清单是合法 JSON，名字一致，版本等于根目录 VERSION；图标是合规的正方形 PNG
-  9. 文本文件里没有疑似密钥的字符串
+  9. 文本文件里没有疑似密钥或内网 IP 的字符串
 """
 
 from __future__ import annotations
@@ -43,7 +43,8 @@ SECRET_PATTERNS = (
     re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
     re.compile(r"(?i)(api[_-]?key|secret|token|password)\s*[:=]\s*['\"][A-Za-z0-9_\-]{16,}['\"]"),
 )
-TEXT_SUFFIXES = {".md", ".yml", ".yaml", ".py", ".txt"}
+PRIVATE_IP_RE = re.compile(r"\b192\.168\.\d{1,3}\.\d{1,3}\b")
+TEXT_SUFFIXES = {".md", ".yml", ".yaml", ".py", ".txt", ".mjs", ".ps1", ".cs", ".cmd"}
 
 
 def read(path: Path) -> str:
@@ -273,6 +274,9 @@ def check_secrets(root: Path, errors: list[str]) -> None:
             match = pattern.search(text)
             if match:
                 errors.append(f"{path}: 疑似密钥，请脱敏：{match.group(0)[:12]}…")
+        match = PRIVATE_IP_RE.search(text)
+        if match:
+            errors.append(f"{path}: 疑似内网 IP，请换成文档示例地址：{match.group(0)}")
 
 
 def main(argv: list[str]) -> int:
