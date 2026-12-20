@@ -95,20 +95,35 @@ Claude Code、Cursor 等其他客户端同理（HTTP 远程 MCP 加 Bearer 认�
 
 | 参数 | 作用 |
 |---|---|
-| `goal` | `true` = 按 ZCode 的 Goal 模式跑（等价 `zcode --target`）：`prompt` 当成“可校验的目标”，每轮自动验证，没达成会自己继续，直到达成。不能和 `plan` 同用 |
-| `workflow` | `onDemand` / `alwaysOn` / `disabled`：ZCode 的动态 workflow 模式（`--workflow-mode`），让它自己建 workflow 编排子代理 |
-| `model` | 这次任务用哪个模型，`providerId/modelId`（如 `new-provider/deepseek-v4.1-flash`）。不填用 `start.cmd` 的 `ZCODE_REMOTE_MODEL`（默认设成了 deepseek-v4.1-flash），再没有用 ZCode 自己的默认 |
-| `effort` | 推理强度，和 `model` 一起用（low / medium / high / xhigh / max，按模型支持） |
+| `goal` | `true` = 按 ZCode 的 Goal 模式跑（等价 `zcode --target`）：`prompt` 当成"可校验的目标"，每轮自动验证，没达成会自己继续，直到达成。不能和 `plan` 同用 |
+| `workflow` | 让 ZCode 用动态 workflow 编排子代理（等价 `--workflow-mode alwaysOn`）。**只有授权了完全访问才可用**（`mode` 必须同时是 `yolo`）：实测 workflow 起的子代理不继承自主模式的工具限制，所以自主模式和计划模式下传了会被拒绝。不传就是不开 |
+| `model` | 这次任务用哪个模型，写成"供应商/模型"，供应商可以写名称也可以写 id（如 `octopus/deepseek-v4.1-flash`）。只能用这台电脑上**自己配置的个人供应商**里启用着的模型；填错直接报错，不会悄悄换模型。不填用服务端默认（见下面[默认模型](#默认模型)），再没有就用 ZCode 自己的默认 |
 
 ### 常用打法（MCP 的 instructions 里也写了，调用方模型能直接看到）
 
 1. **强模型定计划，ZCode 实现**：把计划原文放进 `prompt`，`mode` 用 `guarded`。
 2. **先调研/出方案**：`mode: "plan"`，尽量只读。
-3. **多轮迭代才能做完的活**：`goal: true`，`prompt` 写成可校验的目标（“修好所有 TS 编译错误并让测试全过”）。
-4. **让它动态编排子代理**：`workflow: "onDemand"`。
-5. **指定模型**：`model` + `effort`。
+3. **多轮迭代才能做完的活**：`goal: true`，`prompt` 写成可校验的目标（"修好所有 TS 编译错误并让测试全过"）。
+4. **让它动态编排子代理**：`workflow: "alwaysOn"`，仅在服务端授权了完全访问时可用（`mode` 同时用 `yolo`）。
+5. **指定模型**：`model: "供应商/模型"`。
 
-`start.cmd` 里多了个 `ZCODE_REMOTE_MODEL`：所有任务的默认模型（设的是 `new-provider/deepseek-v4.1-flash`）；`zcode_run` 的 `model` 参数可以逐次覆盖它。
+### 默认模型
+
+不指定 `model` 时用哪个模型，由 `ZCODE_REMOTE_MODEL` 决定；仓库里的默认值是空（= ZCode 自己的默认）。
+这台电脑自己的设置写在 `local.cmd` 里（`start.cmd` 会自动读，不进仓库），例如：
+
+```bat
+set ZCODE_REMOTE_MODEL=octopus/deepseek-v4.1-flash
+```
+
+`node server.mjs --doctor` 会列出这台电脑上能填的"供应商/模型"，并检查默认模型是否可用。
+
+想限制对方能用哪些模型（比如只许用便宜的）：在 `local.cmd` 里设一份白名单，多个用 `;` 分隔。
+不在名单里的模型会被直接拒绝；不设就是不限制。
+
+```bat
+set ZCODE_REMOTE_MODEL_ALLOW=octopus/deepseek-v4.1-flash
+```
 
 要点：
 
@@ -137,14 +152,23 @@ node server.mjs --new-key   # 追加一把接入密钥
 - 报限流提示：套餐请求太频繁，等一会儿再派。
 - `launcher.exe` 被安全软件误删时，运行 `build-launcher.ps1` 重新生成。
 - 任务记录在 `jobs\` 下，每个任务一个目录，含完整输出，保留 3 天后自动清理。
+- 默认模型填错：`--doctor` 的"默认模型"一栏会写明原因；派任务也会直接报错，不会退回别的模型。
+- 任务结果里"模型"一行是 ZCode **实际使用**的模型（从它的调用日志里读的）；指定的没生效会标 ⚠。
 
 ## 安全边界（请如实看待）
 
 - **默认自主模式，完全访问要你授权。** 调用方默认只能用自主模式或计划模式。`yolo` 完全
   访问只有在 `start.cmd` 里 `FULL_ACCESS=on` 时才可用：那是你给调用方的授权，授权后对方
   可以按任务自己选用。
-- **自主模式不带会话管理工具和 Node REPL。** 已实测：派来的会话里这些工具不存在，也调不到，
-  所以它没法通过这些工具去看或操作你的其他会话。
+- **自主模式不带会话管理工具、Node REPL 和 workflow 工具。** 已实测：派来的会话里这些工具不存在，
+  也调不到；它起的普通子代理同样没有，所以它没法通过这些工具去看或操作你的其他会话。
+  workflow 要单独说：它起的子代理**不继承**这份限制（实测能拿到 Node REPL），所以自主模式和计划模式下
+  workflow 整个不可用，只有授权完全访问后才能用。
+- **模型只能在你配好的个人供应商里选。** 对方可以用 `model` 让这台电脑用你配置的任何一个个人模型，
+  包括贵的；想限制开销，就在 ZCode 里只启用一个便宜的供应商，或者用 `ZCODE_REMOTE_MODEL_ALLOW`
+  设一份白名单。套餐自带的账号模型指定不了。
+  给任务指定模型时，会在该任务的 `jobs\<任务ID>\` 下临时放一份 `~/.zcode/v2/provider_config.json`
+  的副本（里面有你的 API key），任务结束即删。
 - **但这不是沙箱。自主模式下它仍然：**
   - 能读这台电脑上你这个账户能读的任何文件，包括各种登录凭证；
   - 能执行命令。"有风险的操作会要求授权"靠的是 ZCode 自己的判断，它没判断为风险的命令
@@ -163,6 +187,12 @@ node server.mjs --new-key   # 追加一把接入密钥
 - 依赖 ZCode 未公开的内部细节（模型配置路径、`--json` 输出格式、模式语义），升级后
   可能悄悄失效，所以升级后跑一次 `--smoke`。
 - 派来的会话没有内置的联网搜索工具，要联网查资料得让它用 tavily。
+- 指定模型用的不是 ZCode 的正式接口，而是它无头模式"按顺序取第一个可用模型"的行为：
+  没有选模型的参数，写进个人模型配置的 `defaultModelSelection` 也被忽略（0.18.4 实测）。
+  所以这里的做法是给任务单独备一份配置副本，把目标供应商和模型排到最前。ZCode 升级后可能失效，
+  结果里的 ⚠ 就是在提示这种情况。也指定不了推理强度（用该模型自己的默认档）。
+- workflow 的工具要模型先加载 dynamic-workflows 技能才会出现，服务会在开了 workflow 的任务说明里补一句提醒；
+  `onDemand` 档需要有人在键盘前确认，无人值守时用不了，所以不接受。
 
 ## 文件说明
 
@@ -180,6 +210,7 @@ node server.mjs --new-key   # 追加一把接入密钥
 | `workspace\` ⛔ | 默认工作区，服务自动建 |
 | `jobs\` ⛔ | 任务记录，服务自动建，3 天后自动清理 |
 | `sessions.json` ⛔ | 本服务创建过的会话索引，续聊用，保留 60 天 |
+| `local.cmd` ⛔ | 这台电脑自己的设置（如默认模型），由 `start.cmd` 自动读取 |
 | `*.bak-*` ⛔ | 本地修改前的旧版本备份（不在仓库里），确认没问题后可以删 |
 
 ## 许可

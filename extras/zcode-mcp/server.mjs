@@ -16,7 +16,7 @@
 // 环境变量：
 //   ZCODE_REMOTE_ZCODE_CLI       zcode.cjs 的完整路径
 //   ZCODE_REMOTE_DEFAULT_MODE     默认权限模式：plan（计划）/ guarded（自主）/ yolo（完全访问，需授权）。默认 guarded
-//   ZCODE_REMOTE_MODEL          默认模型：providerId/modelId（如 new-provider/deepseek-v4.1-flash）。空 = ZCode 自己的默认
+//   ZCODE_REMOTE_MODEL          默认模型：供应商/模型，供应商可以写名称也可以写 id（如 octopus/deepseek-v4.1-flash）。空 = ZCode 自己的默认
 //   ZCODE_REMOTE_FULL_ACCESS      是否授权"完全访问"（yolo）：设为 on 才允许调用方使用，默认不允许
 //   ZCODE_REMOTE_ALLOW_ROOTS      额外允许当工作目录的根路径，多个用 ; 分隔（默认工作区之外的）
 //   ZCODE_REMOTE_MAX_MINUTES      单个任务最长运行分钟数（默认 30，超时会被终止）
@@ -54,10 +54,13 @@ const FULL_ACCESS = process.env.ZCODE_REMOTE_FULL_ACCESS === 'on';
 const DEFAULT_MODE_RAW = process.env.ZCODE_REMOTE_DEFAULT_MODE || 'guarded';
 const DEFAULT_MODE = DEFAULT_MODE_RAW === 'yolo' && !FULL_ACCESS ? 'guarded' : DEFAULT_MODE_RAW;
 // 自主模式和计划模式不带这些工具：会话管理那组碰的是这台电脑上别的会话，和任务本身无关；
-// Node REPL 不受命令审批约束，留着等于绕过自主模式的风险检查。完全访问才全部带上
+// Node REPL 不受命令审批约束，留着等于绕过自主模式的风险检查。完全访问才全部带上。
+// workflow 那组也要禁：实测它起的子代理不继承这份名单（能拿到 Node REPL），所以不是完全访问就整个堵死
 const RESTRICTED_TOOLS = [
   'ListSessions', 'ReadSession', 'CreateSession', 'ForkSession', 'SendToSession', 'WaitSessions', 'InterruptSession', 'RenameSession',
   'mcp__node_repl__js', 'js', 'js_reset', 'js_add_node_module_dir',
+  'CreateWorkflow', 'AmendWorkflow', 'SaveWorkflow', 'EvalWorkflowSnippet', 'ListSavedWorkflows',
+  'ListWorkflowRuns', 'GetWorkflowRun', 'ResumeWorkflowRun', 'SetWorkflowAutoResume', 'ResolveWorkflowQuestion', 'FillWorkflowHole',
 ];
 // 默认工作区永远可用，环境变量只是往名单里追加
 const ALLOW_ROOTS = [DEFAULT_WORKSPACE, ...(process.env.ZCODE_REMOTE_ALLOW_ROOTS || '').split(';').map((s) => s.trim()).filter(Boolean)];
@@ -66,12 +69,18 @@ const MAX_CONCURRENT = Number(process.env.ZCODE_REMOTE_MAX_CONCURRENT) || 2;
 const MAX_OUTPUT = Number(process.env.ZCODE_REMOTE_MAX_OUTPUT) || 60000;
 const WAIT_SECONDS = Math.min(Number(process.env.ZCODE_REMOTE_WAIT_SECONDS) || 45, 55);
 const DEFAULT_MODEL = (process.env.ZCODE_REMOTE_MODEL || '').trim();
+// 允许调用方使用的模型名单（"供应商/模型"，多个用 ; 分隔）。不设 = 这台电脑上启用着的个人模型都能用。
+// 默认模型也得在名单里。想锁死开销，就只留一个便宜的模型
+const MODEL_ALLOW = (process.env.ZCODE_REMOTE_MODEL_ALLOW || '').split(/[;,]/).map((s) => s.trim()).filter(Boolean);
+// ZCode 的模型调用日志（每个会话一份）在这里，任务跑完后从里面读出实际用的模型
+const ROLLOUT_DIR = path.join(os.homedir(), '.zcode', 'cli', 'rollout');
 const MAX_PROMPT_CHARS = 20000; // Windows 命令行总长上限约 3 万字符，prompt 是当作参数传的
 const JOB_RETENTION_MS = 3 * 24 * 3600 * 1000;
 
 // 失败时给调用方的提示：它照着提示才知道该重试还是该改参数
 const HINTS = [
-  [/Built-in Provider Config|Model creation failed/, '这台电脑的 ZCode 没有可用的模型配置。请在它的桌面 App 里确认已登录并选好模型。'],
+  [/Built-in Provider Config|Model creation failed|Select a model before sending/, '这台电脑的 ZCode 没有可用的模型配置。请在它的桌面 App 里确认已登录并选好模型。'],
+  [/HTTP 5\d\d|Bad Gateway|Service Unavailable|Gateway Time|statusCode: 5\d\d/, '模型服务端出了问题（5xx），多半是中转或上游暂时不可用：等一会儿再派，或用 model 参数换个模型。'],
   [/HTTP 429|Too Many Requests|请求过于频繁|rate.?limit/i, '触发了套餐限流，等一会儿再派。'],
   [/--cwd path is not accessible/, '工作目录不存在，请传这台电脑上真实存在的绝对路径。'],
 ];
@@ -112,6 +121,77 @@ function findBuiltinProviderConfig() {
   return found[0]?.full || null;
 }
 
+// ---- 指定模型 ----
+// 无界面模式没有"选模型"的参数，也不认个人模型配置里的 defaultModelSelection（0.18.4 实测会忽略）。
+// 它实际是按注册表顺序拿第一个可用模型，所以指定模型的办法是：给这个任务单独写一份个人模型配置副本，
+// 把目标供应商排到 providerOrder 最前、目标模型排到这个供应商 modelOrder 最前。
+// 只对个人供应商有效：内置的账号供应商（如套餐自带的那些）这样排不上去，所以直接拒绝，免得悄悄用错模型。
+function personalModelRules(cfg) {
+  const rules = cfg?.config?.providerConfigRules?.providerRules;
+  return Array.isArray(rules) ? rules.filter((r) => r?.config?.api && r?.config?.access) : [];
+}
+// 启用中的个人供应商和它们的模型
+function listPersonalModels() {
+  return personalModelRules(readJson(PERSONAL_PROVIDER_CONFIG))
+    .filter((r) => r.enabled !== false)
+    .map((r) => ({ providerId: r.providerId, name: r.providerName || r.providerId, models: [...new Set([...(r.config.modelOrder ?? []), ...(r.config.personalModelIds ?? [])])] }));
+}
+// 把"供应商/模型"解析成具体选择；供应商可以写 id 也可以写名称。找不到返回 null，原因用 modelError 查
+function resolveModel(spec) {
+  const i = spec.lastIndexOf('/');
+  if (i <= 0 || i === spec.length - 1) return null;
+  const key = spec.slice(0, i).trim(), modelId = spec.slice(i + 1).trim();
+  const p = listPersonalModels().find((x) => x.providerId === key || x.name.toLowerCase() === key.toLowerCase());
+  return p?.models.includes(modelId) ? { ...p, modelId, label: `${p.name}/${modelId}` } : null;
+}
+function modelError(spec, asDefault = false) {
+  const i = spec.lastIndexOf('/');
+  if (i <= 0 || i === spec.length - 1) return `${spec} 要写成"供应商/模型"，例如 octopus/deepseek-v4.1-flash`;
+  const key = spec.slice(0, i), modelId = spec.slice(i + 1);
+  const rules = personalModelRules(readJson(PERSONAL_PROVIDER_CONFIG));
+  const r = rules.find((x) => x.providerId === key || (x.providerName || '').toLowerCase() === key.toLowerCase());
+  const why = !r
+    ? `找不到个人供应商"${key}"。只能指定这台电脑上自己配置的个人供应商（内置的账号供应商不行）`
+    : r.enabled === false
+      ? `供应商"${r.providerName || key}"在这台电脑上是停用的`
+      : `供应商"${r.providerName || key}"下没有模型"${modelId}"`;
+  const usable = listPersonalModels().map((p) => `${p.name}：${p.models.join(', ')}`).join('；');
+  return `${asDefault ? '服务端默认模型（ZCODE_REMOTE_MODEL）配置有误：' : ''}${why}。可用：${usable || '（没有）'}`;
+}
+// 写出这个任务专用的个人模型配置副本（里面有密钥，任务结束后由执行器删掉），返回文件路径
+function writeModelConfig(dir, sel) {
+  const cfg = readJson(PERSONAL_PROVIDER_CONFIG);
+  if (!cfg) throw new Error(`读不到 ${PERSONAL_PROVIDER_CONFIG}`);
+  cfg.config = cfg.config || {};
+  cfg.config.providerOrder = [sel.providerId, ...(cfg.config.providerOrder ?? []).filter((p) => p !== sel.providerId)];
+  const rule = cfg.config.providerConfigRules.providerRules.find((r) => r.providerId === sel.providerId);
+  const first = (list) => (Array.isArray(list) && list.length ? [sel.modelId, ...list.filter((m) => m !== sel.modelId)] : list);
+  rule.config.modelOrder = first(rule.config.modelOrder);
+  rule.config.personalModelIds = first(rule.config.personalModelIds);
+  const file = path.join(dir, 'provider_config.json');
+  writeJson(file, cfg);
+  return file;
+}
+// 任务跑完后从 ZCode 的模型调用日志里读出实际用的模型。尽力而为：读不到返回空串，不影响任务结果
+function usedModelOf(sessionId) {
+  // 会话 ID 会被拼进路径，只认合法格式
+  if (!/^sess_[A-Za-z0-9._-]+$/.test(sessionId || '')) return '';
+  try {
+    const lines = readText(path.join(ROLLOUT_DIR, `model-io-${sessionId}.jsonl`)).split('\n').filter(Boolean);
+    for (let i = lines.length - 1; i >= 0; i--) {
+      const j = JSON.parse(lines[i]);
+      if (typeof j.model === 'string' && typeof j.providerId === 'string') return `${j.providerId}/${j.model}`;
+    }
+  } catch { /* 读不到就当不知道 */ }
+  return '';
+}
+// "供应商id/模型" 显示成 "供应商名/模型"
+function modelDisplayName(used) {
+  const i = used.indexOf('/');
+  const rule = personalModelRules(readJson(PERSONAL_PROVIDER_CONFIG)).find((r) => r.providerId === used.slice(0, i));
+  return `${rule?.providerName || used.slice(0, i)}/${used.slice(i + 1)}`;
+}
+
 // 无界面任务不该连到正在运行的桌面 App，所以把 App 注入的变量全部清掉，只留显式设置的两个
 function buildChildEnv() {
   const env = {};
@@ -144,7 +224,9 @@ function runJob(jobDir) {
     // stdout.json 是 zcode --json 的原始输出；会话 ID 抄一份到 done.json，续聊校验时不用重新解析
     const parsed = readJson(path.join(jobDir, 'stdout.json'));
     const sessionId = parsed?.sessionId || null;
-    writeJson(path.join(jobDir, 'done.json'), { finishedAt: Date.now(), ...extra, sessionId });
+    // 这个任务专用的模型配置副本里带着密钥，任务一结束就删，不在 jobs\ 里留过夜
+    if (meta.modelConfig) fs.rmSync(meta.modelConfig, { force: true });
+    writeJson(path.join(jobDir, 'done.json'), { finishedAt: Date.now(), ...extra, sessionId, usedModel: usedModelOf(sessionId) });
     if (sessionId) rememberSession(sessionId, meta.id);
     process.exit(0);
   };
@@ -152,9 +234,14 @@ function runJob(jobDir) {
   const zcodeCli = meta.zcodeCli || ZCODE_CJS;
   if (!fs.existsSync(zcodeCli)) return finish({ exitCode: null, error: `找不到 ZCode CLI：${zcodeCli}` });
 
+  // 动态 workflow 的工具要模型先加载 dynamic-workflows 技能才会出现，不说一声它找不到
+  const workflowNote = meta.workflow
+    ? '【服务端补充】这次任务开了动态 workflow：需要编排子代理时，先用 Skill 工具加载 dynamic-workflows 技能，再用 CreateWorkflow 提交 workflow。'
+    : '';
+  const promptText = !meta.workflow ? meta.prompt : meta.goal ? `${meta.prompt}\n\n${workflowNote}` : `${workflowNote}\n\n${meta.prompt}`;
   const args = [zcodeCli];
-  if (meta.goal) args.push('--target', meta.prompt, '--target-replace');
-  else args.push('--prompt', meta.prompt);
+  if (meta.goal) args.push('--target', promptText, '--target-replace');
+  else args.push('--prompt', promptText);
   args.push('--cwd', meta.cwd, '--json', '--mode', meta.mode);
   if (meta.workflow) args.push('--workflow-mode', meta.workflow);
   if (meta.mode !== 'yolo') args.push('--disallowed-tools', ...RESTRICTED_TOOLS);
@@ -202,6 +289,7 @@ function ownsSession(sessionId) {
   return Object.hasOwn(readJson(SESSIONS_FILE) || {}, sessionId);
 }
 function rememberSession(sessionId, jobId) {
+  if (!/^sess_[A-Za-z0-9._-]+$/.test(sessionId || '')) return;
   const all = readJson(SESSIONS_FILE) || {};
   const now = Date.now();
   for (const [k, v] of Object.entries(all)) if (now - v.createdAt > SESSION_RETENTION_MS) delete all[k];
@@ -215,6 +303,11 @@ function cleanupJobs() {
     // 正常结束的按结束时间算；没留下 done.json 的（执行器被杀）按创建时间算，不然永远留着
     const at = done ? done.finishedAt : readJson(path.join(dir, 'meta.json'))?.createdAt + MAX_MINUTES * 60000;
     if (at && Date.now() - at > JOB_RETENTION_MS) fs.rmSync(dir, { recursive: true, force: true });
+    // 执行器被杀（取消、电脑重启）时来不及删模型配置副本，这里补删
+    else if (done || readState(id)?.status === 'lost') {
+      const mc = readJson(path.join(dir, 'meta.json'))?.modelConfig;
+      if (mc) fs.rmSync(mc, { force: true });
+    }
   }
 }
 function ensureDirs() {
@@ -242,11 +335,17 @@ function resolveCwd(input) {
 function formatResult(state, jobId) {
   const { dir, meta, status } = state;
   const endedAt = state.done ? state.done.finishedAt : Date.now();
+  // 模型这行写实际用的那个；指定了却没被用上（ZCode 升级后选模型的办法可能变）要明说，不能照抄请求值
+  const used = state.done?.usedModel || '';
+  const wanted = meta.model ? `${meta.providerId}/${meta.modelId}` : '';
+  const modelLine = used
+    ? `模型: ${modelDisplayName(used)}${wanted && used !== wanted ? `（⚠ 指定的是 ${meta.model}，ZCode 实际用的却是它）` : wanted ? '' : '（这台电脑的默认）'}`
+    : wanted ? `模型: ${meta.model}` : '';
   const head = [
     `任务ID: ${jobId}`,
     `权限模式: ${meta.mode}`,
     ...(meta.goal ? ['Goal 模式: 是（每轮自动验证）'] : []),
-    ...(meta.model ? [`模型: ${meta.model}${meta.effort ? ' / ' + meta.effort : ''}`] : []),
+    ...(modelLine ? [modelLine] : []),
     ...(meta.workflow ? [`Workflow 模式: ${meta.workflow}`] : []),
     `工作目录: ${meta.cwd}`,
     `耗时: ${Math.max(0, Math.round((endedAt - meta.createdAt) / 1000))} 秒`,
@@ -318,13 +417,25 @@ async function callRun(args) {
   const mode = args?.mode || DEFAULT_MODE;
   if (!MODES.includes(mode)) throw new Error(`mode 只能是 ${MODES.join(' / ')}`);
   const goal = args?.goal === true;
-  const workflow = String(args?.workflow ?? '').trim();
-  if (workflow && !['disabled', 'onDemand', 'alwaysOn'].includes(workflow)) throw new Error('workflow 只能是 disabled / onDemand / alwaysOn');
+  let workflow = String(args?.workflow ?? '').trim();
+  if (workflow && !['disabled', 'onDemand', 'alwaysOn'].includes(workflow)) throw new Error('workflow 只能是 disabled / alwaysOn');
+  if (workflow === 'onDemand') throw new Error('workflow 的 onDemand 要有人在键盘前确认才起得来，无人值守时用不了；要自动运行请传 alwaysOn');
+  // 实测 workflow 起的子代理不继承自主模式的工具限制（能拿到被禁的 Node REPL），所以只有授权了完全访问才给开
+  if (workflow === 'alwaysOn' && mode !== 'yolo') {
+    throw new Error('workflow 只有在这台电脑授权"完全访问"后才能用（它起的子代理不受自主模式的工具限制）。请把 mode 设为 yolo；'
+      + '如果 yolo 被拒绝，说明这台电脑没有授权，也就不能用 workflow');
+  }
+  workflow = workflow === 'alwaysOn' ? workflow : '';
   if (goal && mode === 'plan') throw new Error('goal 模式不能和 plan 模式一起用：plan 模式下不会自动续跑，请用 guarded 或更高');
-  const model = String(args?.model ?? '').trim() || DEFAULT_MODEL;
-  const effort = String(args?.effort ?? '').trim();
-  if (effort && !model) throw new Error('effort 需要和 model 一起用');
-  if (model && !model.includes('/')) throw new Error('model 要写成 providerId/modelId，例如 new-provider/deepseek-v4.1-flash');
+  if (args?.effort != null) throw new Error('暂不支持 effort：无界面模式没有指定推理强度的入口，用的是该模型自己的默认档');
+  const useDefault = args?.model == null || String(args.model).trim() === '';
+  const model = useDefault ? DEFAULT_MODEL : String(args.model).trim();
+  const selection = model ? resolveModel(model) : null;
+  // 默认模型配错了也要报错，不能悄悄退回别的模型：那等于在这台电脑上按没批准过的模型花钱
+  if (model && !selection) throw new Error(modelError(model, useDefault));
+  if (selection && MODEL_ALLOW.length && !MODEL_ALLOW.some((a) => { const r = resolveModel(a); return r?.providerId === selection.providerId && r?.modelId === selection.modelId; })) {
+    throw new Error(`模型 ${selection.label} 不在这台电脑允许的名单里（ZCODE_REMOTE_MODEL_ALLOW）。允许的：${MODEL_ALLOW.join(' ; ')}`);
+  }
   if (mode === 'yolo' && !FULL_ACCESS) {
     throw new Error('这台电脑没有授权"完全访问"。默认只能用自主模式（guarded）或计划模式（plan）；'
       + '要用完全访问，需由这台电脑的所有者在 start.cmd 里把 FULL_ACCESS 设为 on 后重启服务');
@@ -341,23 +452,17 @@ async function callRun(args) {
   const jobId = `job_${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}_${Math.random().toString(36).slice(2, 6)}`;
   const dir = path.join(JOBS_DIR, jobId);
   fs.mkdirSync(dir, { recursive: true });
-  let modelConfig = '';
-  if (model) {
-    const i = model.lastIndexOf('/');
-    const cfg = readJson(PERSONAL_PROVIDER_CONFIG);
-    if (!cfg) throw new Error(`读不到 ${PERSONAL_PROVIDER_CONFIG}`);
-    cfg.config = cfg.config || {};
-    cfg.config.defaultModelSelection = { providerId: model.slice(0, i), modelId: model.slice(i + 1), ...(effort ? { options: { reasoningLevel: effort } } : {}) };
-    modelConfig = path.join(dir, 'provider_config.json');
-    writeJson(modelConfig, cfg);
-  }
-  writeJson(path.join(dir, 'meta.json'), { id: jobId, createdAt: Date.now(), prompt, cwd, mode, resume, goal, workflow, model, effort, modelConfig, maxMs: MAX_MINUTES * 60000, zcodeCli: ZCODE_CJS });
+  const modelConfig = selection ? writeModelConfig(dir, selection) : '';
+  writeJson(path.join(dir, 'meta.json'), {
+    id: jobId, createdAt: Date.now(), prompt, cwd, mode, resume, goal, workflow, maxMs: MAX_MINUTES * 60000, zcodeCli: ZCODE_CJS,
+    model: selection?.label ?? '', providerId: selection?.providerId ?? '', modelId: selection?.modelId ?? '', modelConfig,
+  });
 
   const cmdline = `"${LAUNCHER}" "${process.execPath}" "${SELF}" --run-job "${dir}"`;
   const pid = launchViaWmi(cmdline, cwd);
   if (!pid) throw new Error('任务执行器启动失败（WMI），请看这台电脑上服务的 stderr 日志');
   writeJson(path.join(dir, 'runner.json'), { pid, startedAt: Date.now() });
-  log(`任务 ${jobId} 已启动 pid=${pid} mode=${mode} cwd=${cwd}`);
+  log(`任务 ${jobId} 已启动 pid=${pid} mode=${mode}${selection ? ` model=${selection.label}` : ''} cwd=${cwd}`);
 
   const wait = clampWait(args?.waitSeconds);
   return wait > 0 ? waitJob(jobId, wait) : formatResult(readState(jobId), jobId);
@@ -379,6 +484,8 @@ function callCancel(args) {
     killTree(readJson(path.join(state.dir, 'runner.json'))?.pid);
     // 执行器被强杀时来不及写 done.json，这里替它记一笔；若它其实刚好正常跑完，就以它的记录为准
     if (!readJson(path.join(state.dir, 'done.json'))) writeJson(path.join(state.dir, 'done.json'), { finishedAt: Date.now(), cancelled: true });
+    // 执行器是被强杀的，来不及删自己那份含密钥的模型配置副本
+    if (state.meta.modelConfig) fs.rmSync(state.meta.modelConfig, { force: true });
     state = readState(jobId);
   }
   return formatResult(state, jobId);
@@ -390,7 +497,7 @@ function clampWait(v) {
   return Number.isFinite(n) ? Math.max(0, Math.min(55, Math.round(n))) : WAIT_SECONDS;
 }
 
-const MODE_DOC = 'guarded = 自主模式（默认）：自动干活，ZCode 觉得有风险的操作会要求授权，无人值守时没人能批准，所以这类操作会被拒绝；不带会话管理工具和 Node REPL。'
+const MODE_DOC = 'guarded = 自主模式（默认）：自动干活，ZCode 觉得有风险的操作会要求授权，无人值守时没人能批准，所以这类操作会被拒绝；不带会话管理工具、Node REPL 和 workflow 工具。'
   + 'plan = 计划模式：尽量只读分析，但不是强制，它仍能读这台电脑上任何文件、也可能执行命令。'
   + 'yolo = 完全访问：读写文件、运行命令、访问网络都不再询问；需要这台电脑的所有者事先授权，未授权时会被拒绝';
 const TOOLS = [{
@@ -405,9 +512,8 @@ const TOOLS = [{
       resume: { type: 'string', description: '上一轮结果里的会话ID。带上它就接着同一个会话继续，ZCode 记得之前聊过什么' },
       waitSeconds: { type: 'integer', minimum: 0, maximum: 55, description: `这次最多等多少秒，默认 ${WAIT_SECONDS}。填 0 就是派完立刻返回任务 ID` },
       goal: { type: 'boolean', description: '把这次任务按 ZCode 的 Goal 模式跑（等价 zcode --target）：prompt 会被当成“可校验的目标”，每轮结束自动验证，没达成会自己继续迭代，直到达成才结束。适合一句话说得清、要多轮才能做完的活。不能和 plan 模式一起用。' },
-      workflow: { type: 'string', enum: ['disabled', 'onDemand', 'alwaysOn'], description: 'ZCode 的动态 workflow 模式（--workflow-mode）。onDemand：需要时由 ZCode 自己建 workflow 编排子代理；alwaysOn：总是允许。默认 disabled。' },
-      model: { type: 'string', description: '这次任务用哪个模型，写成 providerId/modelId（例：new-provider/deepseek-v4.1-flash）。不填用服务端默认（start.cmd 的 ZCODE_REMOTE_MODEL，再没有就用 ZCode 自己的默认）' },
-      effort: { type: 'string', description: '推理强度，和 model 一起用（如 low / medium / high / xhigh / max，按该模型支持档位）' },
+      workflow: { type: 'string', enum: ['disabled', 'alwaysOn'], description: '让 ZCode 用动态 workflow 编排子代理（等价 --workflow-mode alwaysOn）。只有服务端授权了完全访问才可用（mode 必须同时是 yolo）：workflow 起的子代理不受自主模式的工具限制，所以自主模式和计划模式下传了会被拒绝。不传就是不开。' },
+      model: { type: 'string', description: '这次任务用哪个模型，写成"供应商/模型"，供应商可以写名称也可以写 id（例：octopus/deepseek-v4.1-flash）。只能用服务端电脑上自己配置的个人供应商的模型；填错会直接报错，不会悄悄换模型。不填用服务端默认（start.cmd 的 ZCODE_REMOTE_MODEL，再没有就用 ZCode 自己的默认）' },
     },
     required: ['prompt'],
     additionalProperties: false,
@@ -455,14 +561,14 @@ function serve() {
       send({ id: msg.id, result: {
         protocolVersion: '2024-11-05',
         capabilities: { tools: {} },
-        serverInfo: { name: 'zcode-remote', version: '1.0.0' },
+        serverInfo: { name: 'zcode-remote', version: '1.1.0' },
         instructions: '这些工具把任务派给另一台电脑（服务端）上的 ZCode 编程 Agent，用的是那台电脑的模型套餐。长任务用 zcode_run → zcode_wait 的方式等结果。'
           + '\n常用打法：'
           + '\n1) 强模型定计划，ZCode 实现：自己把计划写清楚，把计划原文放进 prompt（mode 用 guarded）让 ZCode 照着做。'
           + '\n2) 想让 ZCode 先调研/出方案：mode 用 plan（尽量只读）。'
           + '\n3) 一句话说得清、要多轮迭代的活：goal: true，prompt 写成可校验的目标（如“修复所有 TS 编译错误并让测试全过”）。ZCode 每轮自动验证，没达成会自己继续。'
-          + '\n4) 想让它动态编排子代理：workflow: "onDemand"（按需）或 "alwaysOn"。'
-          + '\n5) 想指定模型：model: "providerId/modelId"（如 new-provider/deepseek-v4.1-flash），可配 effort；不传用服务端默认模型。',
+          + '\n4) 想让它动态编排子代理：workflow: "alwaysOn"，并且只有服务端授权了完全访问才可用（mode 同时设为 yolo）；否则别传。'
+          + '\n5) 想指定模型：model: "供应商/模型"（如 octopus/deepseek-v4.1-flash），只能用服务端电脑上自己配置的个人供应商的模型；不传用服务端默认模型。',
       }});
     } else if (msg.method === 'ping') {
       send({ id: msg.id, result: {} });
@@ -487,6 +593,7 @@ function serve() {
 
   if (!fs.existsSync(ZCODE_CJS)) log(`警告: 找不到 ZCode CLI ${ZCODE_CJS}，可用 ZCODE_REMOTE_ZCODE_CLI 指定`);
   if (DEFAULT_MODE_RAW !== DEFAULT_MODE) log(`警告: 默认模式写的是 ${DEFAULT_MODE_RAW}，但没有授权完全访问，已按 ${DEFAULT_MODE} 处理`);
+  if (DEFAULT_MODEL && !resolveModel(DEFAULT_MODEL)) log(`警告: 默认模型 ${DEFAULT_MODEL} 用不了（${modelError(DEFAULT_MODEL)}），派任务时会报错`);
   log(`ready: mode=${DEFAULT_MODE} fullAccess=${FULL_ACCESS ? 'on' : 'off'} roots=${ALLOW_ROOTS.join(';')}`);
 }
 
@@ -532,7 +639,19 @@ async function doctor() {
   console.log(`网关程序       ${mark(fs.existsSync(GATEWAY_EXE))} ${GATEWAY_EXE}`);
   console.log(`接入密钥       ${countKeys()} 把（${KEY_FILE}，一行一把）`);
   console.log(`默认权限模式   ${MODES.includes(DEFAULT_MODE) ? DEFAULT_MODE : `${DEFAULT_MODE}（不合法，应为 ${MODES.join(' / ')}）`}`);
-  console.log(`默认模型       ${DEFAULT_MODEL || '（未设：用 ZCode 自己的默认）'}`);
+  const models = listPersonalModels();
+  // 白名单里的每一项也按"供应商/模型"解析一遍，解析不了的直接显示出来
+  const allowedIds = new Set(), badAllow = [];
+  for (const a of MODEL_ALLOW) { const r = resolveModel(a); if (r) allowedIds.add(`${r.providerId}/${r.modelId}`); else badAllow.push(a); }
+  const inAllow = (sel) => !MODEL_ALLOW.length || allowedIds.has(`${sel.providerId}/${sel.modelId}`);
+  const defSel = DEFAULT_MODEL ? resolveModel(DEFAULT_MODEL) : null;
+  const defNote = !DEFAULT_MODEL ? '（未设：用 ZCode 自己的默认）'
+    : !defSel ? `${DEFAULT_MODEL}（用不了：${modelError(DEFAULT_MODEL)}）`
+      : !inAllow(defSel) ? `${defSel.label}（不在白名单里，派任务会报错）` : defSel.label;
+  console.log(`默认模型       ${defNote}`);
+  console.log(`模型白名单     ${MODEL_ALLOW.length ? MODEL_ALLOW.join(' ; ') : '（不设：下面列出的都可以用）'}${badAllow.length ? `  ⚠ 解析不了：${badAllow.join(' ; ')}` : ''}`);
+  console.log(`可指定的模型   ${models.length ? '（zcode_run 的 model 参数填"供应商/模型"）' : '（个人模型配置里没有启用中的个人供应商）'}`);
+  for (const p of models) console.log(`               ${p.name}  ${p.models.map((m) => (inAllow({ providerId: p.providerId, modelId: m }) ? m : `${m}（名单外）`)).join(', ')}`);
   console.log(`完全访问       ${FULL_ACCESS ? '已授权，调用方可以用 yolo' : '未授权，调用方用 yolo 会被拒绝'}`);
   console.log(`允许的工作目录 ${ALLOW_ROOTS.join(' ; ')}`);
   console.log(`限制           单任务最长 ${MAX_MINUTES} 分钟 / 最多同时 ${MAX_CONCURRENT} 个 / 默认等 ${WAIT_SECONDS} 秒`);
