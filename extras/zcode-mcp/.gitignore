@@ -10,5 +10,8 @@ sessions.json
 supergateway/
 launcher.exe
 
+# 这台电脑自己的设置（默认模型等），见 start.cmd
+local.cmd
+
 # 修改前的本地备份
 *.bak-*
